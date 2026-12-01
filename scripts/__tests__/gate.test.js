@@ -1874,7 +1874,7 @@ describeCli('gate.mjs (the CLI, in a throwaway checkout)', () => {
   it('records a filtered run under its own name, and need still wants the gate', async () => {
     const dir = checkout(
       {
-        'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+        'nitrogen/generated/hybrid-classes.json': '// marker\n',
         'ios/components/Button/Switch.swift': 'v1\n',
       },
       (target) => {
@@ -1907,7 +1907,7 @@ describeCli('gate.mjs (the CLI, in a throwaway checkout)', () => {
   it('records the full run under the bare name, and review then passes', async () => {
     const dir = checkout(
       {
-        'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+        'nitrogen/generated/hybrid-classes.json': '// marker\n',
         'android/src/main/ui/Switch.kt': 'v1\n',
       },
       (target) => {
@@ -1948,7 +1948,7 @@ describeCli('gate.mjs (the CLI, in a throwaway checkout)', () => {
 
   it('refuses arguments to check and records nothing', () => {
     const dir = checkout({
-      'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+      'nitrogen/generated/hybrid-classes.json': '// marker\n',
     });
     const run = runCli(dir, ['check', '--', '--coverage']);
     expect(run.status).toBe(2);
@@ -1960,7 +1960,7 @@ describeCli('gate.mjs (the CLI, in a throwaway checkout)', () => {
     // git follows renames by default, which reports only the new path.
     const dir = checkout(
       {
-        'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+        'nitrogen/generated/hybrid-classes.json': '// marker\n',
         'ios/components/Button/Switch.swift': 'v1\n',
       },
       (target) => {
@@ -2199,7 +2199,7 @@ describeCli('gate.mjs --background and wait', () => {
   }
 
   const iosOnly = {
-    'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+    'nitrogen/generated/hybrid-classes.json': '// marker\n',
   };
 
   it('starts detached, records the same line a foreground run would, and wait reports it', async () => {
@@ -2510,7 +2510,7 @@ describeCli('gate.mjs --background and wait', () => {
 
 describeCli('gate.mjs claims the device it runs on', () => {
   const IOS_ONLY = {
-    'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+    'nitrogen/generated/hybrid-classes.json': '// marker\n',
   };
 
   const cleanup = [];
@@ -2652,7 +2652,7 @@ describeCli(
   () => {
     const cleanup = [];
     const IOS_ONLY = {
-      'nitrogen/generated/ios/NitroUiAutolinking.swift': '// marker\n',
+      'nitrogen/generated/hybrid-classes.json': '// marker\n',
     };
 
     afterAll(() => {
@@ -2700,7 +2700,7 @@ describeCli(
 describeCli('gate.mjs refuses a misplaced --background (X30 item 3)', () => {
   /** `gate.mjs` finds the repo root by this file, and exits without it. */
   const CHECKOUT = {
-    'nitrogen/generated/ios/NitroUiAutolinking.swift': '// x\n',
+    'nitrogen/generated/hybrid-classes.json': '// x\n',
   };
   const cleanup = [];
   afterAll(() => {
@@ -2768,7 +2768,7 @@ describeCli('gate.mjs refuses a misplaced --background (X30 item 3)', () => {
 describeCli('gate.mjs prints its whole usage (X30 fix 1)', () => {
   /** `gate.mjs` finds the repo root by this file, and exits without it. */
   const CHECKOUT = {
-    'nitrogen/generated/ios/NitroUiAutolinking.swift': '// x\n',
+    'nitrogen/generated/hybrid-classes.json': '// x\n',
   };
   const cleanup = [];
   afterAll(() => {

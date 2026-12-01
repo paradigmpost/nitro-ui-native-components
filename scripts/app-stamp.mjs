@@ -164,8 +164,7 @@ export function registeredComponents({
       repoRoot,
       'nitrogen',
       'generated',
-      'ios',
-      'NitroUiAutolinking.swift'
+      'hybrid-classes.json'
     );
     for (const name of parseIosComponentNames(
       fs.readFileSync(autolinking, 'utf8')

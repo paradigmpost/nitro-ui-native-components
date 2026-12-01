@@ -27,13 +27,13 @@ export const MANIFEST_SCHEMA = {
     type: 'string',
     pattern: /^NitroUi[A-Z][A-Za-z0-9]*$/,
     readBy:
-      'the NitroUi<Name>Config.json key in viewConfigs.test.ts, and the autolinking key this writes into nitro.json',
+      'the class name of the spec (`export declare class NitroUi<Name> extends HybridView`), checked against its decorators',
   },
   implementation: {
     type: 'string',
     pattern: /^HybridNitroUi[A-Z][A-Za-z0-9]*$/,
     readBy:
-      'the Android view-manager class, and the implementationClassName this writes into nitro.json',
+      'the Android view-manager class, and the `implementation.className` the spec decorators must name',
   },
   id: {
     type: 'string',
@@ -121,7 +121,7 @@ export const MANIFEST_SCHEMA = {
 
   /**
    * The Hybrid Views a component owns that are not controls: a container's sub-views, such
-   * as `Form.Section`. Each gets a `nitro.json` entry and an Android view manager, and
+   * as `Form.Section`. Each gets a spec class and an Android view manager, and
    * nothing else. Its names are derived: `Form` + `"Section"` is `FormSection`,
    * `NitroUiFormSection`, `HybridNitroUiFormSection`, `NitroUiFormSectionViewManager`.
    */
@@ -130,7 +130,7 @@ export const MANIFEST_SCHEMA = {
     items: /^[A-Z][A-Za-z0-9]*$/,
     optional: true,
     readBy:
-      'the nitro.json autolinking entry and the Android manager of each sub-view Hybrid View, ' +
+      'the spec decorators and the Android manager of each sub-view Hybrid View, ' +
       'and the cross-check that no sub-view name collides with a component name',
   },
 };
@@ -525,8 +525,7 @@ export function replaceRegion(content, region) {
   const wantedByKey = new Map(
     region.entries.map((manifest) => [region.keyOf(manifest), manifest])
   );
-  // Entries with no manifest that the region is told to keep, such as `nitro.json`'s
-  // autolinking entries for HybridObjects that are not controls.
+  // Entries with no manifest that the region is told to keep.
   const kept = existing
     .map((entry) => entry.key)
     .filter(
@@ -638,37 +637,6 @@ export function regionsFor(manifests) {
   return [
     // ── Shipped: anchored, no marker, byte-identical output ───────────────────
     //
-    // `nitro.json` is written rather than checked: nitrogen reads it and throws for a
-    // Hybrid View missing from `autolinking`, so the entry must exist before nitrogen runs.
-    withManifests({
-      path: 'nitro.json',
-      anchor: '  "autolinking": {',
-      describe: 'the autolinking entries',
-      shipped: true,
-      // Sub-views included: nitrogen needs an autolinking entry for every Hybrid View.
-      entries: withSubViews(manifests),
-      keyOf: (manifest) => manifest.hybridView,
-      // An entry is its key's whole object: it opens at `"Key": {` and ends at the `}`
-      // that closes it.
-      entryStart: /^ {4}"([A-Za-z][A-Za-z0-9]*)": \{$/,
-      entryEnds: (line) => /^ {4}\},?$/.test(line),
-      entryKey: (block) =>
-        /^ {4}"([A-Za-z][A-Za-z0-9]*)": \{$/.exec(block[0])?.[1] ?? null,
-      jsonSeparator: true,
-      keep: (key) => NON_CONTROL_AUTOLINKING.includes(key),
-      render: (m) => [
-        `    "${m.hybridView}": {`,
-        '      "ios": {',
-        '        "language": "swift",',
-        `        "implementationClassName": "${m.implementation}"`,
-        '      },',
-        '      "android": {',
-        '        "language": "kotlin",',
-        `        "implementationClassName": "${m.implementation}"`,
-        '      }',
-        '    }',
-      ],
-    }),
     withManifests({
       path: 'src/components/Host/HostChildren.ts',
       anchor: "} from 'react-native';",
@@ -754,29 +722,6 @@ export function regionsFor(manifests) {
     }),
 
     // ── Unshipped: between @generated markers ─────────────────────────────────
-    withManifests({
-      path: 'src/__tests__/viewConfigs.test.ts',
-      marker: 'config-imports',
-      describe: 'the view-config imports',
-      // Sub-views included: nitrogen writes a `Config.json` for every Hybrid View.
-      entries: withSubViews(manifests),
-      keyOf: NAME,
-      // A sub-view's config lives in its parent's directory, so only the file name
-      // carries the key.
-      entryStart:
-        /^import \{ NitroUi([A-Z]\w*)Config \} from '\.\.\/components\/[A-Z]\w*\/NitroUi\1Config';$/,
-      render: (m) =>
-        `import { NitroUi${m.name}Config } from '../components/${DIRECTORY(m)}/NitroUi${m.name}Config';`,
-    }),
-    withManifests({
-      path: 'src/__tests__/viewConfigs.test.ts',
-      marker: 'config-copies',
-      describe: 'the `copies` rows',
-      entries: withSubViews(manifests),
-      keyOf: NAME,
-      entryStart: /^ +'NitroUi([A-Z]\w*)Config\.json': NitroUi\1Config,$/,
-      render: (m) => `  'NitroUi${m.name}Config.json': NitroUi${m.name}Config,`,
-    }),
     withManifests({
       path: 'bench/src/types.ts',
       marker: 'component-names',
@@ -955,10 +900,10 @@ export function sizingTableContent(manifests, current, currentText) {
 /* ---------------------------- cross-checks --------------------------------- */
 
 /**
- * Autolinked HybridObjects that are not components with a manifest. Listed by name so
- * that any other unknown key in `nitro.json` is still reported.
+ * HybridObjects that are not components with a manifest. Listed by name so that any
+ * other undeclared class in nitrogen's class manifest is still reported.
  */
-export const NON_CONTROL_AUTOLINKING = [
+export const NON_CONTROL_HYBRID_CLASSES = [
   'NitroUiCore',
   'NitroUiHost',
   'NitroUiMaterialTheme',
@@ -970,68 +915,96 @@ export const NON_CONTROL_AUTOLINKING = [
  */
 export const NON_COMPONENT_EXPORTS = ['Host'];
 
+/** The spec file a manifest's Hybrid View is declared in (a sub-view's is its parent's). */
+export function specPathOf(manifest) {
+  const directory = manifest.directory ?? manifest.name;
+  return `src/components/${directory}/${directory}.nitro.ts`;
+}
+
 /**
- * The autolinking entries of `nitro.json`, checked against the manifests: every manifest
- * has an entry that names its implementation and language, and no entry is undeclared.
+ * The platform decorators on `export declare class <name>` in a spec's text.
+ *
+ * @param {string} source
+ * @param {string} name
+ * @returns {Record<string, {language?: string, className?: string}> | null} keyed by
+ *   `Apple` / `Android`; `null` when the class is not declared there.
+ */
+export function specDecorators(source, name) {
+  const declaration = new RegExp(
+    `^export declare class ${name} extends HybridView\\b`,
+    'm'
+  ).exec(source ?? '');
+  if (declaration == null) return null;
+  // The decorators are the run of `@Platform({ ... })` blocks right above the class.
+  const before = source.slice(0, declaration.index);
+  // An options object nests one level (`implementation: { ... }`), never deeper.
+  const options = String.raw`\{(?:[^{}]|\{[^{}]*\})*\}`;
+  const block = new RegExp(
+    String.raw`((?:@(?:Apple|iOS|Android)\(${options}\)\s*)+)$`
+  ).exec(before);
+  const decorators = {};
+  for (const match of (block?.[1] ?? '').matchAll(
+    new RegExp(String.raw`@(Apple|iOS|Android)\((${options})\)`, 'g')
+  )) {
+    const platform = match[1] === 'Android' ? 'Android' : 'Apple';
+    decorators[platform] = {
+      language: /language:\s*'([^']+)'/.exec(match[2])?.[1],
+      className: /className:\s*'([^']+)'/.exec(match[2])?.[1],
+    };
+  }
+  return decorators;
+}
+
+/**
+ * Each manifest's spec, checked against it: the class is declared, and its `@Apple` and
+ * `@Android` decorators name the manifest's implementation in this library's languages.
+ * Nitrogen's class manifest, when there is one, must hold no undeclared Hybrid class.
  *
  * @param {any[]} manifests
- * @param {any} nitro the parsed `nitro.json` the generator produced
- * @param {any} [onDisk] the parsed file as checked out. Undeclared entries are looked for
- *   here, because the generator's output has already dropped them.
+ * @param {(path: string) => string | null} readFile
+ * @param {any} [classManifest] the parsed `nitrogen/generated/hybrid-classes.json`
  */
-export function checkAutolinking(manifests, nitro, onDisk) {
+export function checkSpecDecorators(manifests, readFile, classManifest) {
   const problems = [];
   manifests = withSubViews(manifests);
-  const autolinking = nitro?.autolinking;
-  if (autolinking == null || typeof autolinking !== 'object') {
-    return ['nitro.json has no autolinking section - run bun run registry'];
-  }
   for (const manifest of manifests) {
-    const entry = autolinking[manifest.hybridView];
-    if (entry == null) {
+    const path = specPathOf(manifest);
+    const decorators = specDecorators(readFile(path), manifest.hybridView);
+    if (decorators == null) {
       problems.push(
-        `nitro.json: no autolinking entry for ${manifest.hybridView} (${manifest.name}) - run bun run registry`
+        `${path}: no \`export declare class ${manifest.hybridView} extends HybridView\` (${manifest.name})`
       );
       continue;
     }
-    for (const platform of ['ios', 'android']) {
-      const language = platform === 'ios' ? 'swift' : 'kotlin';
-      // An entry is either one object per platform or a shared `all` object, where
-      // `language` is Android's and `iosLanguage` overrides it for iOS.
-      const perPlatform = entry[platform];
-      const claim = perPlatform ?? entry.all;
+    for (const [platform, language] of [
+      ['Apple', 'swift'],
+      ['Android', 'kotlin'],
+    ]) {
+      const claim = decorators[platform];
       if (claim == null) {
-        problems.push(
-          `nitro.json: ${manifest.hybridView} has no ${platform} autolinking entry`
-        );
+        problems.push(`${path}: ${manifest.hybridView} has no @${platform}(...)`);
         continue;
       }
-      if (claim.implementationClassName !== manifest.implementation) {
+      if (claim.className !== manifest.implementation) {
         problems.push(
-          `nitro.json: ${manifest.hybridView}.${platform}.implementationClassName is "${claim.implementationClassName}", the manifest says "${manifest.implementation}"`
+          `${path}: ${manifest.hybridView} @${platform} names "${claim.className}", the manifest says "${manifest.implementation}"`
         );
       }
-      const claimed =
-        perPlatform != null
-          ? perPlatform.language
-          : platform === 'ios'
-            ? (claim.iosLanguage ?? claim.language)
-            : claim.language;
-      if (claimed != null && claimed !== language) {
+      if (claim.language !== language) {
         problems.push(
-          `nitro.json: ${manifest.hybridView}.${platform} claims language "${claimed}", this library is ${language} there`
+          `${path}: ${manifest.hybridView} @${platform} claims language "${claim.language}", this library is ${language} there`
         );
       }
     }
   }
   const known = new Set([
     ...manifests.map((m) => m.hybridView),
-    ...NON_CONTROL_AUTOLINKING,
+    ...NON_CONTROL_HYBRID_CLASSES,
   ]);
-  for (const key of Object.keys(onDisk?.autolinking ?? {})) {
+  for (const key of Object.keys(classManifest?.classes ?? {})) {
     if (!known.has(key)) {
       problems.push(
-        `nitro.json: autolinking has ${key} and no manifest declares it - remove its entry from nitro.json, or add its src/components/<Name>/${MANIFEST_BASENAME}`
+        `nitrogen generated ${key} and no manifest declares it - remove its spec, or add its src/components/<Name>/${MANIFEST_BASENAME}`
       );
     }
   }
@@ -1283,11 +1256,10 @@ export function planRegistry(manifests, readFile) {
   // Cross-checks of files something else owns. A file this plan writes is checked as
   // produced, so a new component's own entry is not reported missing before it is written.
   problems.push(
-    ...checkAutolinking(
+    ...checkSpecDecorators(
       manifests,
-      parseJson(working.get('nitro.json') ?? readFile('nitro.json')),
-      // Undeclared entries are looked for in the file as checked out.
-      parseJson(readFile('nitro.json'))
+      readFile,
+      parseJson(readFile('nitrogen/generated/hybrid-classes.json'))
     )
   );
   problems.push(

@@ -579,7 +579,7 @@ function makeClone() {
     fs.mkdirSync(path.dirname(path.join(here, file)), { recursive: true });
     fs.writeFileSync(path.join(here, file), content);
   };
-  write('nitrogen/generated/ios/NitroUiAutolinking.swift', '// marker\n');
+  write('nitrogen/generated/hybrid-classes.json', '// marker\n');
   write('ios/core/Core.swift', 'v1\n');
   write('example/package.json', '{"name":"x"}\n');
   write('.gitignore', '.gates/\nstate/\n');

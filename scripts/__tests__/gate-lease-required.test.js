@@ -62,7 +62,7 @@ function makeCheckout() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'x28-gate-'));
   fs.mkdirSync(path.join(dir, 'nitrogen/generated/ios'), { recursive: true });
   fs.writeFileSync(
-    path.join(dir, 'nitrogen/generated/ios/NitroUiAutolinking.swift'),
+    path.join(dir, 'nitrogen/generated/hybrid-classes.json'),
     '// marker\n'
   );
   fs.mkdirSync(path.join(dir, 'example'), { recursive: true });

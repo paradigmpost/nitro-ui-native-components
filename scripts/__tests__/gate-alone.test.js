@@ -290,7 +290,7 @@ function makeCheckout() {
   // The marker file that makes a directory a nitro-ui checkout.
   fs.mkdirSync(path.join(dir, 'nitrogen/generated/ios'), { recursive: true });
   fs.writeFileSync(
-    path.join(dir, 'nitrogen/generated/ios/NitroUiAutolinking.swift'),
+    path.join(dir, 'nitrogen/generated/hybrid-classes.json'),
     '// marker\n'
   );
   fs.mkdirSync(path.join(dir, 'example'), { recursive: true });

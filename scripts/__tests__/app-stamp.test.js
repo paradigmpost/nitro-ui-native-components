@@ -110,17 +110,19 @@ describe('the code tree digest', () => {
 });
 
 describe('the component list', () => {
-  it('reads the iOS registration out of nitrogen’s autolinker', () => {
-    const source = [
-      'public static func createNitroUiSwitch() -> X {',
-      '  let hybridObject = HybridNitroUiSwitch()',
-      '}',
-      'public static func isNitroUiSwitchRecyclable() -> Bool { return true }',
-      'public static func createNitroUiSlider() -> X {}',
-    ].join('\n');
-    // The `is…Recyclable` neighbour must not become a second component.
+  it('reads the iOS registration out of nitrogen’s class manifest', () => {
+    const source = JSON.stringify({
+      version: 2,
+      classes: {
+        NitroUiSwitch: { apple: {}, android: {} },
+        NitroUiSlider: { apple: {} },
+        // Android only: the app on iOS cannot be asked for it.
+        NitroUiMaterialTheme: { android: {} },
+      },
+    });
     expect(parseIosComponentNames(source)).toEqual(['Slider', 'Switch']);
-    expect(parseIosComponentNames('import NitroModules')).toEqual([]);
+    expect(parseIosComponentNames('{}')).toEqual([]);
+    expect(parseIosComponentNames('not json')).toEqual([]);
   });
 
   it('reads the Android list from the generated specs', () => {

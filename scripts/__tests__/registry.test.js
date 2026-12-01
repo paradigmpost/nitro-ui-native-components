@@ -15,10 +15,10 @@ import { dirname, join, resolve } from 'node:path';
 
 import {
   MANIFEST_BASENAME,
-  NON_CONTROL_AUTOLINKING,
+  NON_CONTROL_HYBRID_CLASSES,
   SIZING_TABLE_FILE,
   checkAndroidViewManagers,
-  checkAutolinking,
+  checkSpecDecorators,
   checkExampleScreens,
   checkIndexExports,
   checkRealInputRows,
@@ -28,6 +28,8 @@ import {
   planRegistry,
   regionsFor,
   replaceRegion,
+  specDecorators,
+  specPathOf,
   subViewsOf,
   validateManifest,
   withSubViews,
@@ -365,10 +367,6 @@ describe('registry:check drift detection', () => {
       ['scripts/smoke/App.tsx', new RegExp(`'${spare.id}'`)],
       ['example/src/App.tsx', new RegExp(`${spare.name}Screen`)],
       [
-        'src/__tests__/viewConfigs.test.ts',
-        new RegExp(`NitroUi${spare.name}Config`),
-      ],
-      [
         'android/src/main/java/com/margelo/nitro/nitroui/NitroUiPackage.kt',
         new RegExp(`HybridNitroUi${spare.name}Manager`),
       ],
@@ -388,23 +386,19 @@ describe('registry:check drift detection', () => {
         SIZING_TABLE_FILE,
         new RegExp(`"HybridNitroUi${spare.name}": "fillWidth"`),
       ],
-      // nitrogen reads `nitro.json` and throws for a view missing from it, so the
-      // registry writes the entry.
-      ['nitro.json', new RegExp(`"NitroUi${spare.name}": \\{`)],
     ]) {
       expect(files[path] ?? `MISSING ${path}`).toMatch(pattern);
     }
-    expect(files['nitro.json']).toMatch(
-      new RegExp(
-        `"NitroUi${spare.name}": \\{\\n {6}"ios": \\{\\n {8}"language": "swift",\\n {8}"implementationClassName": "${spare.implementation}"`
-      )
-    );
     // A component with `realInput: false` must not gain a real-input row.
     expect(files['scripts/real-input/controls.mjs']).toBeUndefined();
     // And the checks notice the two parts a manifest cannot write on its own.
     const message = problems.join('\n');
     expect(message).toMatch(
       new RegExp(`src/index\\.ts: ${spare.name} is in the registry`)
+    );
+    // The spec is hand-written, and nitrogen links the class from its decorators.
+    expect(message).toContain(
+      `${specPathOf(added)}: no \`export declare class NitroUi${spare.name} extends HybridView\``
     );
     // The tab and its row in the switch are generated; the screen behind them is not,
     // so the run refuses rather than writing an App.tsx that does not compile.
@@ -522,14 +516,19 @@ describe('the generated tables cover what they claim', () => {
     ).toMatch(/ConfirmationDialog is in Dialog's exports/);
   });
 
-  it('nitro.json agrees with the manifests, and so does the sizing table', () => {
-    expect(
-      checkAutolinking(manifests, JSON.parse(readRepo('nitro.json')))
-    ).toEqual([]);
-    const missing = JSON.parse(readRepo('nitro.json'));
-    delete missing.autolinking.NitroUiSwitch;
-    expect(checkAutolinking(manifests, missing).join('\n')).toMatch(
-      /no autolinking entry for NitroUiSwitch/
+  it('the spec decorators agree with the manifests, and so does the sizing table', () => {
+    expect(checkSpecDecorators(manifests, readRepo)).toEqual([]);
+    const switchSpec = 'src/components/Switch/Switch.nitro.ts';
+    const renamed = (path) =>
+      path === switchSpec
+        ? readRepo(path).replace(
+            "implementation: { className: 'HybridNitroUiSwitch' },\n})\nexport",
+            "implementation: { className: 'HybridNitroUiToggle' },\n})\nexport"
+          )
+        : readRepo(path);
+    expect(renamed(switchSpec)).not.toBe(readRepo(switchSpec));
+    expect(checkSpecDecorators(manifests, renamed).join('\n')).toMatch(
+      /NitroUiSwitch @Android names "HybridNitroUiToggle", the manifest says "HybridNitroUiSwitch"/
     );
     // The whole sizing table is written from the manifests, so a row with the
     // wrong policy and a row for a component that is not self-sizing are both
@@ -556,22 +555,23 @@ describe('the generated tables cover what they claim', () => {
     expect(extra.files[SIZING_TABLE_FILE]).not.toMatch(/HybridNitroUiHost/);
   });
 
-  it('names an autolinking entry no manifest declares, and keeps it in the file', () => {
-    // An entry that is neither a manifest's nor one of the named non-controls is
-    // drift: `--write` refuses it and keeps the entry, so nobody's config is
-    // silently deleted.
-    const disk = JSON.parse(readRepo('nitro.json'));
-    disk.autolinking.NitroUiDeleted = disk.autolinking.NitroUiSwitch;
-    expect(checkAutolinking(manifests, disk, disk).join('\n')).toMatch(
-      /autolinking has NitroUiDeleted and no manifest declares it/
+  it('names a generated Hybrid class no manifest declares', () => {
+    // A class that is neither a manifest's nor one of the named non-controls is a spec
+    // nobody registered.
+    const generated = JSON.parse(
+      readRepo('nitrogen/generated/hybrid-classes.json')
     );
+    expect(
+      checkSpecDecorators(manifests, readRepo, generated).join('\n')
+    ).toBe('');
+    generated.classes.NitroUiDeleted = generated.classes.NitroUiSwitch;
+    expect(
+      checkSpecDecorators(manifests, readRepo, generated).join('\n')
+    ).toMatch(/nitrogen generated NitroUiDeleted and no manifest declares it/);
     // The named non-controls are the ones allowed to be there without one.
-    for (const name of NON_CONTROL_AUTOLINKING) {
-      expect(readRepo('nitro.json')).toContain(`"${name}": {`);
+    for (const name of NON_CONTROL_HYBRID_CLASSES) {
+      expect(Object.keys(generated.classes)).toContain(name);
     }
-    expect(checkAutolinking(manifests, disk).join('\n')).not.toMatch(
-      /NitroUiDeleted/
-    );
   });
 
   it('a sizing table that no longer parses is refused, not re-sorted from nothing', () => {
@@ -701,135 +701,35 @@ describe('the generated tables cover what they claim', () => {
     expect(host).toContain("[Switch, 'Switch']");
   });
 
-  it('an entry already in a shipped region is copied, not re-rendered', () => {
-    // `nitro.json` accepts two spellings of an entry (a per-platform pair or a
-    // shared `all` entry, both of which nitrogen emits), so a shipped entry can
-    // be correct and still not be what `render` would produce. Copying keeps the
-    // published bytes still.
-    const spec = regionsFor(repoManifests()).find(
-      (region) => region.path === 'nitro.json'
-    );
-    const allShape = readRepo('nitro.json').replace(
-      [
-        '    "NitroUiSwitch": {',
-        '      "ios": {',
-        '        "language": "swift",',
-        '        "implementationClassName": "HybridNitroUiSwitch"',
-        '      },',
-        '      "android": {',
-        '        "language": "kotlin",',
-        '        "implementationClassName": "HybridNitroUiSwitch"',
-        '      }',
-        '    },',
-      ].join('\n'),
-      [
-        '    "NitroUiSwitch": {',
-        '      "all": {',
-        '        "language": "kotlin",',
-        '        "iosLanguage": "swift",',
-        '        "implementationClassName": "HybridNitroUiSwitch"',
-        '      }',
-        '    },',
-      ].join('\n')
-    );
-    expect(allShape).not.toBe(readRepo('nitro.json'));
-    // valid as far as the check is concerned, and different from the render
-    const manifests = repoManifests();
-    expect(checkAutolinking(manifests, JSON.parse(allShape))).toEqual([]);
-    const result = replaceRegion(allShape, spec);
-    expect(result.changed).toBe(false);
-    expect(result.content).toBe(allShape);
-    // `render` does produce the other shape, so the copy is not a no-op.
-    expect(
-      spec.render(manifests.find((m) => m.id === 'switch')).join('\n')
-    ).not.toContain('"iosLanguage"');
-  });
 
-  it('an autolinking entry the registry does not own keeps its bytes and its place', () => {
-    // `NitroUiCore` and `NitroUiHost` are autolinked but are not controls, and
-    // their entries are hand-written config that no manifest could render.
-    const spec = regionsFor(repoManifests()).find(
-      (region) => region.path === 'nitro.json'
-    );
-    const result = replaceRegion(readRepo('nitro.json'), spec);
-    expect(result.changed).toBe(false);
-    const kept = readRepo('nitro.json')
-      .split('\n')
-      .findIndex((line) => line === '    "NitroUiCore": {');
-    expect(kept).toBeGreaterThan(-1);
-    // still exactly where it was, and still the `all` shape nitrogen reads
-    expect(readRepo('nitro.json')).toMatch(
-      /"NitroUiCore": \{\n {6}"all": \{\n {8}"language": "c\+\+",/
-    );
-  });
-
-  it('accepts either shape nitrogen reads for an autolinking entry', () => {
-    // Per-platform entries and a shared `all` entry state their languages
-    // differently: `all` uses `language` for the primary platform and
-    // `iosLanguage` for iOS.
-    const one = (entry) => ({
-      autolinking: {
-        NitroUiButton: entry,
-        NitroUiCore: {},
-        NitroUiHost: {},
-      },
+  it('reads the decorators of the class it is asked about, and no other', () => {
+    const source = [
+      "@Apple({ language: 'swift', implementation: { className: 'HybridA' } })",
+      "@Android({ language: 'kotlin', implementation: { className: 'HybridA' } })",
+      'export declare class A extends HybridView {}',
+      '',
+      '/** B, after A. */',
+      '@iOS({',
+      "  language: 'swift',",
+      "  implementation: { className: 'HybridB' },",
+      '})',
+      "@Android({ language: 'kotlin', implementation: { className: 'HybridB' } })",
+      'export declare class B extends HybridView {}',
+    ].join('\n');
+    expect(specDecorators(source, 'B')).toEqual({
+      Apple: { language: 'swift', className: 'HybridB' },
+      Android: { language: 'kotlin', className: 'HybridB' },
     });
-    const only = (entry) =>
-      checkAutolinking(
-        manifests.filter((m) => m.name === 'Button'),
-        one(entry)
-      ).join('\n');
+    expect(specDecorators(source, 'A')?.Apple?.className).toBe('HybridA');
+    expect(specDecorators(source, 'C')).toBeNull();
+    const button = manifests.filter((m) => m.name === 'Button');
+    const reading = (text) => () => text;
     expect(
-      only({
-        ios: {
-          language: 'swift',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-        android: {
-          language: 'kotlin',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-      })
-    ).toBe('');
-    expect(
-      only({
-        all: {
-          language: 'kotlin',
-          iosLanguage: 'swift',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-      })
-    ).toBe('');
-    // and it still catches a real language mistake
-    expect(
-      only({
-        all: {
-          language: 'kotlin',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-      })
-    ).toMatch(/NitroUiButton.ios claims language "kotlin"/);
-    expect(
-      only({
-        ios: {
-          language: 'kotlin',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-        android: {
-          language: 'kotlin',
-          implementationClassName: 'HybridNitroUiButton',
-        },
-      })
-    ).toMatch(/NitroUiButton.ios claims language "kotlin"/);
-    expect(
-      only({
-        all: {
-          language: 'kotlin',
-          iosLanguage: 'swift',
-          implementationClassName: 'HybridNitroUiBtn',
-        },
-      })
-    ).toMatch(/implementationClassName is "HybridNitroUiBtn"/);
+      checkSpecDecorators(
+        button,
+        reading(source.replaceAll('class A ', 'class NitroUiButton '))
+      ).join('\n')
+    ).toMatch(/@Apple names "HybridA", the manifest says "HybridNitroUiButton"/);
   });
 });
 
@@ -838,11 +738,12 @@ function scratchTreeOf() {
   const dir = mkdtempSync(join(tmpdir(), 'nitro-ui-registry-sub-'));
   const paths = new Set([
     'package.json',
-    'nitro.json',
     'src/index.ts',
     SIZING_TABLE_FILE,
+    'nitrogen/generated/hybrid-classes.json',
     ...regionsFor(repoManifests()).map((spec) => spec.path),
     ...repoManifests().map((m) => `example/src/${m.name}Screen.tsx`),
+    ...repoManifests().map(specPathOf),
   ]);
   for (const path of paths) {
     const text = readRepo(path);
@@ -887,7 +788,6 @@ describe('a component with sub-views (subViews, G24)', () => {
     readRepo(
       'android/src/main/java/com/margelo/nitro/nitroui/NitroUiPackage.kt'
     );
-  const nitro = () => JSON.parse(readRepo('nitro.json'));
 
   it('derives the names, and keeps the parent module as the directory', () => {
     const subs = subViewsOf(form());
@@ -901,28 +801,32 @@ describe('a component with sub-views (subViews, G24)', () => {
       expect(sub.implementation).toBe(`HybridNitroUi${sub.name}`);
       expect(sub.androidViewManager).toBe(`NitroUi${sub.name}ViewManager`);
     }
-    // Each follows its own parent, so a regenerated nitro.json groups one component's
-    // views together rather than scattering them alphabetically.
+    // Each follows its own parent, so a generated list groups one component's views
+    // together rather than scattering them alphabetically.
     const names = withSubViews(repoManifests()).map((m) => m.name);
     expect(
       names.slice(names.indexOf('Form'), names.indexOf('Form') + 3)
     ).toEqual(['Form', 'FormSection', 'FormRow']);
   });
 
-  it('autolinks every sub-view, and reports one whose entry is missing', () => {
+  it('links every sub-view from its parent spec, and reports one that is not declared', () => {
     const { problems } = runPlan();
     expect(problems).toEqual([]);
+    const spec = readRepo(specPathOf(form()));
     for (const sub of subViewsOf(form())) {
-      const entry = nitro().autolinking[sub.hybridView];
-      expect(entry).toBeDefined();
-      expect(entry.ios.implementationClassName).toBe(sub.implementation);
-      expect(entry.android.implementationClassName).toBe(sub.implementation);
+      expect(specPathOf(sub)).toBe(specPathOf(form()));
+      const decorators = specDecorators(spec, sub.hybridView);
+      expect(decorators?.Apple?.className).toBe(sub.implementation);
+      expect(decorators?.Android?.className).toBe(sub.implementation);
     }
-    const missing = jsonCopy(nitro());
-    delete missing.autolinking.NitroUiFormRow;
-    expect(checkAutolinking([form()], missing)).toEqual([
+    const withoutRow = spec.replace(
+      'export declare class NitroUiFormRow extends HybridView',
+      'export declare class NitroUiFormLine extends HybridView'
+    );
+    expect(withoutRow).not.toBe(spec);
+    expect(checkSpecDecorators([form()], () => withoutRow)).toEqual([
       expect.stringContaining(
-        'no autolinking entry for NitroUiFormRow (FormRow)'
+        'no `export declare class NitroUiFormRow extends HybridView` (FormRow)'
       ),
     ]);
   });
@@ -997,9 +901,7 @@ describe('a component with sub-views (subViews, G24)', () => {
     );
   });
 
-  it('writes a sub-view into nitro.json and both view-config regions', () => {
-    // nitrogen throws for a Hybrid View with no autolinking entry, so a component that
-    // declares sub-views only builds once `--write` has put one in for each of them.
+  it('asks for a sub-view in its parent spec, and passes once it is declared there', () => {
     const dir = scratchTreeOf();
     const spare = spareComponent('Subviewy');
     try {
@@ -1016,11 +918,31 @@ describe('a component with sub-views (subViews, G24)', () => {
         join(dir, `src/components/Subviewy/${MANIFEST_BASENAME}`),
         JSON.stringify({ ...spare, subViews: ['Panel'] }, null, 2) + '\n'
       );
-      // The behaviour the generator still refuses to write for you: the sub-view's own
-      // Android manager, which nothing but a hand-written row can register.
+      // The behaviour the generator refuses to write for you: the sub-view's own Android
+      // manager, which nothing but a hand-written row can register, and its spec class,
+      // which lives in the parent's spec.
       const missing = runIn(dir, '--write');
       expect(missing.stderr).toMatch(
         /SubviewyPanel names androidViewManager NitroUiSubviewyPanelViewManager and createViewManagers does not register it/
+      );
+      expect(missing.stderr).toContain(
+        'src/components/Subviewy/Subviewy.nitro.ts: no `export declare class NitroUiSubviewyPanel extends HybridView` (SubviewyPanel)'
+      );
+      const decorated = (name) =>
+        [
+          `@Apple({ language: 'swift', implementation: { className: 'Hybrid${name}' } })`,
+          `@Android({ language: 'kotlin', implementation: { className: 'Hybrid${name}' } })`,
+          `export declare class ${name} extends HybridView {}`,
+          '',
+        ].join('\n');
+      writeFileSync(
+        join(dir, 'src/components/Subviewy/Subviewy.nitro.ts'),
+        [
+          "import { Android, Apple, type HybridView } from 'react-native-nitro-modules';",
+          '',
+          decorated('NitroUiSubviewy'),
+          decorated('NitroUiSubviewyPanel'),
+        ].join('\n')
       );
       const pkg =
         'android/src/main/java/com/margelo/nitro/nitroui/NitroUiPackage.kt';
@@ -1034,22 +956,6 @@ describe('a component with sub-views (subViews, G24)', () => {
 
       const written = runIn(dir, '--write');
       expect(written.stderr).toBe('');
-      const nitro = JSON.parse(readFileSync(join(dir, 'nitro.json'), 'utf8'));
-      expect(Object.keys(nitro.autolinking)).toContain('NitroUiSubviewyPanel');
-      expect(nitro.autolinking.NitroUiSubviewyPanel.ios).toMatchObject({
-        implementationClassName: 'HybridNitroUiSubviewyPanel',
-      });
-      const configs = readFileSync(
-        join(dir, 'src/__tests__/viewConfigs.test.ts'),
-        'utf8'
-      );
-      // The import points at the *parent's* directory, which is where the file is.
-      expect(configs).toContain(
-        "import { NitroUiSubviewyPanelConfig } from '../components/Subviewy/NitroUiSubviewyPanelConfig';"
-      );
-      expect(configs).toContain(
-        "  'NitroUiSubviewyPanelConfig.json': NitroUiSubviewyPanelConfig,"
-      );
       expect(runIn(dir, '--check').stdout).toMatch(/OK/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -1063,12 +969,14 @@ describe('gen-registry on a scratch tree', () => {
     const dir = mkdtempSync(join(tmpdir(), 'nitro-ui-registry-'));
     const paths = new Set([
       'package.json',
-      'nitro.json',
       'src/index.ts',
       SIZING_TABLE_FILE,
+      'nitrogen/generated/hybrid-classes.json',
       ...regionsFor(repoManifests()).map((spec) => spec.path),
       // the registry reads these too, to prove a tab has a screen behind it
       ...repoManifests().map((m) => `example/src/${m.name}Screen.tsx`),
+      // and each spec, whose decorators must name the manifest's implementation
+      ...repoManifests().map(specPathOf),
     ]);
     for (const path of paths) {
       const text = readRepo(path);
@@ -1188,10 +1096,7 @@ describe('gen-registry on a scratch tree', () => {
     }
   });
 
-  it('--write completes for a component that has no entry in nitro.json yet', () => {
-    // nitrogen reads `nitro.json` and throws for a view missing from it, so
-    // `--write` is what adds the entry. The autolinking check therefore runs on
-    // the text the generator produces, not on the file.
+  it('--write completes for a new component once its spec, screen and export exist', () => {
     const dir = scratchTree();
     const spare = spareControl();
     try {
@@ -1218,7 +1123,7 @@ describe('gen-registry on a scratch tree', () => {
         join(dir, `src/components/${spare.name}/${MANIFEST_BASENAME}`),
         JSON.stringify(added, null, 2) + '\n'
       );
-      // the screen and the export are behaviour, so they are the two things this run
+      // the spec, the screen and the export are behaviour, so they are what this run
       // cannot write for you - it refuses rather than half-writing
       const missing = run(dir, '--write');
       expect(missing.stderr).toMatch(
@@ -1226,6 +1131,9 @@ describe('gen-registry on a scratch tree', () => {
       );
       expect(missing.stderr).toMatch(
         new RegExp(`src/index\\.ts: ${spare.name} is in the registry`)
+      );
+      expect(missing.stderr).toMatch(
+        new RegExp(`${spare.name}\\.nitro\\.ts: no \`export declare class`)
       );
 
       writeFileSync(
@@ -1237,15 +1145,21 @@ describe('gen-registry on a scratch tree', () => {
         readFileSync(join(dir, 'src/index.ts'), 'utf8') +
           `\nexport { ${spare.name} } from './components/${spare.name}/${spare.name}';\n`
       );
+      writeFileSync(
+        join(dir, `src/components/${spare.name}/${spare.name}.nitro.ts`),
+        [
+          "import { Android, Apple, type HybridView } from 'react-native-nitro-modules';",
+          '',
+          `@Apple({ language: 'swift', implementation: { className: '${spare.implementation}' } })`,
+          `@Android({ language: 'kotlin', implementation: { className: '${spare.implementation}' } })`,
+          `export declare class NitroUi${spare.name} extends HybridView {}`,
+          '',
+          `export * from '#nitro/NitroUi${spare.name}';`,
+          '',
+        ].join('\n')
+      );
       const written = run(dir, '--write');
       expect(written.stderr).toBe('');
-      const nitro = JSON.parse(readFileSync(join(dir, 'nitro.json'), 'utf8'));
-      expect(Object.keys(nitro.autolinking)).toContain(`NitroUi${spare.name}`);
-      expect(written.stdout).toMatch(/wrote nitro\.json/);
-      // and nitrogen now has what it needs: an entry naming the implementation class
-      expect(
-        nitro.autolinking[`NitroUi${spare.name}`].ios.implementationClassName
-      ).toBe(spare.implementation);
       expect(run(dir, '--check').stdout).toMatch(/OK/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

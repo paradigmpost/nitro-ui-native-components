@@ -786,7 +786,7 @@ function freePort() {
 function makeCheckout() {
   const dir = mkdtempSync(join(tmpdir(), 'x15-gate-'));
   for (const file of [
-    'nitrogen/generated/ios/NitroUiAutolinking.swift',
+    'nitrogen/generated/hybrid-classes.json',
     'example/package.json',
   ]) {
     const target = join(dir, file);

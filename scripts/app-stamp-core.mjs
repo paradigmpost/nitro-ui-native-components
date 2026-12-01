@@ -7,12 +7,7 @@ import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 
 /** A path that exists only at the repo root, and only once code is generated. */
-export const REPO_MARKER = [
-  'nitrogen',
-  'generated',
-  'ios',
-  'NitroUiAutolinking.swift',
-];
+export const REPO_MARKER = ['nitrogen', 'generated', 'hybrid-classes.json'];
 
 /**
  * @param {object} options
@@ -101,16 +96,24 @@ export function componentNeedle(platform, name) {
 }
 
 /**
- * The iOS registration list, read out of nitrogen's autolinker: every
- * `createNitroUi<Name>()` there is a hybrid the app can be asked to instantiate.
+ * The iOS registration list, read out of the class manifest nitrogen writes:
+ * every class with an Apple implementation is a hybrid the app can instantiate.
  *
- * @param {string} source contents of `nitrogen/generated/ios/NitroUiAutolinking.swift`
+ * @param {string} source contents of `nitrogen/generated/hybrid-classes.json`
  * @returns {string[]} component names, e.g. `['Button', 'Switch', ...]`
  */
 export function parseIosComponentNames(source) {
+  let classes = {};
+  try {
+    classes = JSON.parse(source).classes ?? {};
+  } catch {
+    return [];
+  }
   const names = new Set();
-  for (const match of source.matchAll(/create(NitroUi[A-Za-z]+)\s*\(\s*\)/g)) {
-    names.add(match[1].replace(/^NitroUi/, ''));
+  for (const [name, platforms] of Object.entries(classes)) {
+    if (platforms?.apple != null && name.startsWith('NitroUi')) {
+      names.add(name.replace(/^NitroUi/, ''));
+    }
   }
   return [...names].sort();
 }

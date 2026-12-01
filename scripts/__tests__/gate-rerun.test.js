@@ -737,7 +737,7 @@ function makeRepo() {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.writeFileSync(path.join(dir, file), content);
   };
-  write('nitrogen/generated/ios/NitroUiAutolinking.swift', '// marker\n');
+  write('nitrogen/generated/hybrid-classes.json', '// marker\n');
   write('ios/core/Core.swift', 'v1\n');
   write('example/package.json', '{"name":"x"}\n');
   write('.gitignore', '.gates/\nfake-bin/\nstate/\n');

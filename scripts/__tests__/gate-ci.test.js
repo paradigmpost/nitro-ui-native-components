@@ -753,7 +753,7 @@ function makeClone() {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), content);
   };
-  write('nitrogen/generated/ios/NitroUiAutolinking.swift', '// marker\n');
+  write('nitrogen/generated/hybrid-classes.json', '// marker\n');
   write('android/build.gradle', 'v1\n');
   write('docs/tasks/FOLLOWUPS.md', SOURCES.followups);
   write(

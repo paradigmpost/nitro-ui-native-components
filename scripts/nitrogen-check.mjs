@@ -1,21 +1,23 @@
 #!/usr/bin/env node
-// Drift gate: regenerates the Nitro codegen into a temp directory and compares it
-// with the committed `nitrogen/generated`. Also asserts every generated Hybrid
-// View Props constructor restores RN's base ViewProps.
+// Drift gate: regenerates the Nitro codegen in a temp copy of the package and
+// compares it with the committed `nitrogen/generated`. Also asserts every view
+// the sizing config lists carries the sizing patch.
 
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
+  cpSync,
   existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 
 import {
-  PATCH_MARKER,
   SIZING_CONFIG_FILE,
   SIZING_MARKER,
   patchGeneratedViews,
@@ -24,7 +26,6 @@ import {
 
 const root = resolve(import.meta.dirname, '..');
 const committed = join(root, 'nitrogen');
-const UPSTREAM_CALL = 'RawPropsCompat::initializeDynamicProps';
 const KEEP_DOTFILES = new Set(['.gitattributes']);
 
 function listFiles(dir, prefix = '') {
@@ -74,20 +75,20 @@ const generated = join(workDir, 'nitrogen');
 let failed = false;
 
 try {
+  // nitrogen writes the `#nitro/*` runtime modules that `package.json` maps, so
+  // it only generates inside the package that maps them. A copy of the package's
+  // specs and manifests is that package here.
+  cpSync(join(root, 'src'), join(workDir, 'src'), { recursive: true });
+  for (const file of ['package.json', 'nitro.json', 'tsconfig.json']) {
+    copyFileSync(join(root, file), join(workDir, file));
+  }
+  symlinkSync(join(root, 'node_modules'), join(workDir, 'node_modules'), 'dir');
+
   // Same base path as `bun run nitrogen`: only this package's `src/` holds
   // library specs.
-  const nitrogenArgs = [
-    'nitrogen',
-    join(root, 'src'),
-    '--out',
-    join(generated, 'generated'),
-    '--config',
-    join(root, 'nitro.json'),
-    '--log-level',
-    'error',
-  ];
+  const nitrogenArgs = ['nitrogen', 'src', '--log-level', 'error'];
   const codegen = spawnSync('bunx', nitrogenArgs, {
-    cwd: root,
+    cwd: workDir,
     stdio: 'inherit',
     shell: false,
   });
@@ -101,7 +102,7 @@ try {
   const { results } = patchGeneratedViews(workDir, { sizingConfigRoot: root });
   if (process.exitCode === 1) {
     console.error(
-      'nitrogen-check: the ViewProps patch could not be applied to fresh codegen.'
+      'nitrogen-check: the patches could not be applied to fresh codegen.'
     );
     process.exit(1);
   }
@@ -109,21 +110,7 @@ try {
     console.log(`nitrogen-check: ${status} ${file}`);
   }
 
-  // 1) Base ViewProps must be restored in every generated view.
-  const viewsDir = join(generated, 'generated/shared/c++/views');
-  for (const file of listFiles(viewsDir).filter((f) =>
-    f.endsWith('Component.cpp')
-  )) {
-    const source = readFileSync(join(viewsDir, file), 'utf8');
-    if (!source.includes(PATCH_MARKER) && !source.includes(UPSTREAM_CALL)) {
-      console.error(
-        `nitrogen-check: ${file} does not restore RN base ViewProps (margelo/nitro#1656).`
-      );
-      failed = true;
-    }
-  }
-
-  // 1b) Every view the sizing config lists must have been rewritten - a patch
+  // 1) Every view the sizing config lists must have been rewritten - a patch
   // that quietly stopped matching would otherwise only show up as wrong sizes on
   // a device.
   const { views, error } = readSizingConfig(root);
@@ -133,25 +120,30 @@ try {
   }
   const generatedFiles = listFiles(join(generated, 'generated'));
   for (const className of views.keys()) {
-    for (const suffix of [
-      `${className}Component.hpp`,
-      `${className}Component.mm`,
-      `${className}Manager.kt`,
+    // One component header per platform, then the iOS view and the Android manager.
+    for (const [suffix, count] of [
+      [`/${className}Component.hpp`, 2],
+      [`/${className}Component.mm`, 1],
+      [`/${className}Manager.kt`, 1],
     ]) {
-      const file = generatedFiles.find((f) => f.endsWith(suffix));
-      if (file == null) {
+      const files = generatedFiles.filter((f) => f.endsWith(suffix));
+      if (files.length !== count) {
         console.error(
-          `nitrogen-check: ${SIZING_CONFIG_FILE} lists ${className}, but codegen emitted no ${suffix}.`
+          `nitrogen-check: ${SIZING_CONFIG_FILE} lists ${className}, but codegen emitted ${files.length} ${suffix.slice(1)} (expected ${count}).`
         );
         failed = true;
-        continue;
       }
-      const source = readFileSync(join(generated, 'generated', file), 'utf8');
-      if (!source.includes(SIZING_MARKER)) {
-        console.error(
-          `nitrogen-check: ${file} does not carry the intrinsic-sizing patch.`
+      for (const file of files) {
+        const source = readFileSync(
+          join(generated, 'generated', file),
+          'utf8'
         );
-        failed = true;
+        if (!source.includes(SIZING_MARKER)) {
+          console.error(
+            `nitrogen-check: ${file} does not carry the intrinsic-sizing patch.`
+          );
+          failed = true;
+        }
       }
     }
   }

@@ -378,12 +378,11 @@ describe('every component has the hand-written files behind its generated rows',
     expect(absent).toEqual([]);
   });
 
-  it('the library has a wrapper, a Nitro spec and a config for each', () => {
+  it('the library has a wrapper and a Nitro spec for each', () => {
     const absent = manifests
       .flatMap((m) => [
         `src/components/${m.name}/${m.name}.tsx`,
         `src/components/${m.name}/${m.name}.nitro.ts`,
-        `src/components/${m.name}/NitroUi${m.name}Config.ts`,
       ])
       .filter((path) => !existsSync(join(repoRoot, path)));
     expect(absent).toEqual([]);
