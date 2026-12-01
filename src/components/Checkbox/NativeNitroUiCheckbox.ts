@@ -47,8 +47,7 @@ export interface NitroUiCheckboxHandle {
  * disappear between two commits (nitro#1184); `Checkbox.tsx` turns `undefined`
  * into `null` and always sends the callback.
  */
-export interface NativeNitroUiCheckboxProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiCheckboxProps extends NitroUiIntrinsicProps {
   checked: boolean | null;
   defaultChecked: boolean | null;
   indeterminate: boolean | null;
@@ -70,6 +69,8 @@ export interface NativeNitroUiCheckboxProps
  * would make `testID`/`accessibilityLabel` optional again and type the callback
  * as a raw function.
  */
-export const NativeNitroUiCheckbox = NitroUiCheckboxComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiCheckboxProps
->;
+export const NativeNitroUiCheckbox =
+  NitroUiCheckboxComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiCheckboxProps
+  >;

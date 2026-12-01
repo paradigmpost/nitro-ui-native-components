@@ -45,8 +45,7 @@ export interface NitroUiButtonHandle {
  * disappear between two commits (nitro#1184); `Button.tsx` turns `undefined`
  * into `null` and always sends an `onPress`.
  */
-export interface NativeNitroUiButtonProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiButtonProps extends NitroUiIntrinsicProps {
   title: string;
   variant: string;
   size: string;
@@ -68,6 +67,7 @@ export interface NativeNitroUiButtonProps
  * make `testID`/`accessibilityLabel` optional again and type the callback props
  * as raw functions.
  */
-export const NativeNitroUiButton = NitroUiButtonComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiButtonProps
->;
+export const NativeNitroUiButton =
+  NitroUiButtonComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiButtonProps
+  >;

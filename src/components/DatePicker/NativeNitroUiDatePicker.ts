@@ -58,8 +58,7 @@ export interface NitroUiDatePickerHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiDatePickerProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiDatePickerProps extends NitroUiIntrinsicProps {
   valueMillis: number | null;
   defaultValueMillis: number;
   mostRecentEventCount: number;
@@ -81,7 +80,8 @@ export interface NativeNitroUiDatePickerProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiDatePicker = NitroUiDatePickerComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
-    NativeNitroUiDatePickerProps
->;
+export const NativeNitroUiDatePicker =
+  NitroUiDatePickerComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiDatePickerProps
+  >;

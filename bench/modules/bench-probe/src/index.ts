@@ -1,5 +1,4 @@
-import { NitroModules } from 'react-native-nitro-modules';
-import type { BenchProbe } from './BenchProbe.nitro';
+import { BenchProbe } from './BenchProbe.nitro';
 
 /**
  * Lazily created probe. Creating it is what triggers autolinking, so this must
@@ -9,7 +8,7 @@ let probe: BenchProbe | null = null;
 
 export function benchProbe(): BenchProbe {
   if (probe == null) {
-    probe = NitroModules.createHybridObject<BenchProbe>('BenchProbe');
+    probe = new BenchProbe();
   }
   return probe;
 }

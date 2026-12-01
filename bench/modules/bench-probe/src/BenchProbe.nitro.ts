@@ -1,4 +1,4 @@
-import type { HybridObject } from 'react-native-nitro-modules';
+import { Android, Apple, type HybridObject } from 'react-native-nitro-modules';
 
 /**
  * Which thread to sample CPU time on: Hermes' thread or the platform UI thread.
@@ -23,10 +23,20 @@ export type BenchThread = 'main' | 'js';
  * Values are absolute, like `NitroUiCore.now()`, so a probe timestamp lines up
  * against the library's own perf marks in one trace.
  */
-export interface BenchProbe extends HybridObject<{
-  ios: 'c++';
-  android: 'kotlin';
-}> {
+@Apple({
+  language: 'c++',
+  implementation: {
+    className: 'HybridBenchProbe',
+    include: '"HybridBenchProbe.hpp"',
+  },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridBenchProbe' },
+})
+export declare class BenchProbe extends HybridObject {
+  constructor();
+
   /** Monotonic clock in nanoseconds, same base as `NitroUiCore.now()`. */
   now(): number;
 
@@ -124,3 +134,5 @@ export interface BenchProbe extends HybridObject<{
   /** End the section started by `begin(name, id)`. */
   end(name: string, id: number): void;
 }
+
+export * from '#nitro/BenchProbe';

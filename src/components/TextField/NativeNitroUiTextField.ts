@@ -40,8 +40,7 @@ export interface NitroUiTextFieldHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiTextFieldProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiTextFieldProps extends NitroUiIntrinsicProps {
   value: string | null;
   defaultValue: string | null;
   mostRecentEventCount: number;
@@ -69,7 +68,8 @@ export interface NativeNitroUiTextFieldProps
  * optional again. `onFocus`/`onBlur` are omitted because the wrapper owns
  * those names.
  */
-export const NativeNitroUiTextField = NitroUiTextFieldComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
-    NativeNitroUiTextFieldProps
->;
+export const NativeNitroUiTextField =
+  NitroUiTextFieldComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
+      NativeNitroUiTextFieldProps
+  >;

@@ -64,4 +64,7 @@ export interface NativeNitroUiContextMenuProps {
  * The host component for the `NitroUiContextMenu` Hybrid View. The cast corrects
  * only the props type.
  */
-export const NativeNitroUiContextMenu = NitroUiContextMenuComponent as unknown as ComponentType<ViewProps & NativeNitroUiContextMenuProps>;
+export const NativeNitroUiContextMenu =
+  NitroUiContextMenuComponent as unknown as ComponentType<
+    ViewProps & NativeNitroUiContextMenuProps
+  >;

@@ -96,7 +96,10 @@ function withContentViewTree(mm, fn, { declare = true } = {}) {
     });
     for (const platform of ['apple', 'android']) {
       mkdirSync(
-        join(root, `nitrogen/generated/${platform}/c++/include/NitroUi/private/views`),
+        join(
+          root,
+          `nitrogen/generated/${platform}/c++/include/NitroUi/private/views`
+        ),
         { recursive: true }
       );
     }
@@ -226,36 +229,39 @@ describe('patch-nitrogen: intrinsic sizing', () => {
   it.each([
     ['Apple', 0],
     ['Android', 1],
-  ])('repoints the state, shadow node and component descriptor aliases (%s)', (_platform, index) => {
-    withFixture('sizing', (root) => {
-      const result = runPatch(root);
-      expect(result.status).toBe(0);
-      const patched = readFileSync(join(root, HEADERS[index]), 'utf8');
-      expect(patched).toContain('#include "NitroUiIntrinsic.hpp"');
-      expect(patched).toContain(
-        'using HybridNitroUiSwitchState = ::margelo::nitro::nitroui::IntrinsicViewState<HybridNitroUiSwitchProps>;'
-      );
-      expect(patched).toContain(
-        '::margelo::nitro::nitroui::IntrinsicShadowNode<'
-      );
-      expect(patched).toContain(
-        '::margelo::nitro::nitroui::IntrinsicComponentDescriptor<HybridNitroUiSwitchShadowNode>'
-      );
-      // The aliases are what the rest of the generated code uses, so the names
-      // themselves must survive.
-      for (const alias of [
-        'HybridNitroUiSwitchState',
-        'HybridNitroUiSwitchShadowNode',
-        'HybridNitroUiSwitchComponentDescriptor',
-      ]) {
-        expect(patched).toContain(`using ${alias} =`);
-      }
-      // ...and the old targets must be gone, or the swap did not happen.
-      expect(patched).not.toContain('nitro::ViewPropsHolderState<');
-      expect(patched).not.toContain('nitro::ViewComponentDescriptor<');
-      expect(patched).not.toContain('react::ConcreteViewShadowNode<');
-    });
-  });
+  ])(
+    'repoints the state, shadow node and component descriptor aliases (%s)',
+    (_platform, index) => {
+      withFixture('sizing', (root) => {
+        const result = runPatch(root);
+        expect(result.status).toBe(0);
+        const patched = readFileSync(join(root, HEADERS[index]), 'utf8');
+        expect(patched).toContain('#include "NitroUiIntrinsic.hpp"');
+        expect(patched).toContain(
+          'using HybridNitroUiSwitchState = ::margelo::nitro::nitroui::IntrinsicViewState<HybridNitroUiSwitchProps>;'
+        );
+        expect(patched).toContain(
+          '::margelo::nitro::nitroui::IntrinsicShadowNode<'
+        );
+        expect(patched).toContain(
+          '::margelo::nitro::nitroui::IntrinsicComponentDescriptor<HybridNitroUiSwitchShadowNode>'
+        );
+        // The aliases are what the rest of the generated code uses, so the names
+        // themselves must survive.
+        for (const alias of [
+          'HybridNitroUiSwitchState',
+          'HybridNitroUiSwitchShadowNode',
+          'HybridNitroUiSwitchComponentDescriptor',
+        ]) {
+          expect(patched).toContain(`using ${alias} =`);
+        }
+        // ...and the old targets must be gone, or the swap did not happen.
+        expect(patched).not.toContain('nitro::ViewPropsHolderState<');
+        expect(patched).not.toContain('nitro::ViewComponentDescriptor<');
+        expect(patched).not.toContain('react::ConcreteViewShadowNode<');
+      });
+    }
+  );
 
   it('teaches the generated iOS component view about Fabric state', () => {
     withFixture('sizing', (root) => {
@@ -543,29 +549,32 @@ describe('patch-nitrogen: scroll-corrected shadow node (G24)', () => {
   it.each([
     ['Apple', 0],
     ['Android', 1],
-  ])("repoints the shadow node and keeps nitrogen's state (%s)", (_platform, index) => {
-    withFormTree(null, (root) => {
-      const result = runPatch(root);
-      expect(result.status).toBe(0);
-      const code = readFileSync(join(root, HEADERS[index]), 'utf8');
-      expect(code).toContain(
-        'using HybridNitroUiFormShadowNode =\n' +
-          '      ::margelo::nitro::nitroui::ScrollShadowNode<' +
-          'HybridNitroUiFormComponentName, HybridNitroUiFormProps, ' +
-          'HybridNitroUiFormState>;'
-      );
-      expect(code).toContain('#include "NitroUiScrollShadow.hpp"');
-      // The Form is not self-sizing: this node is built *on* the generated state, and the
-      // descriptor keeps pointing at the alias. Losing either is a Form that cannot mount.
-      expect(code).toContain(
-        'using HybridNitroUiFormState = nitro::ViewPropsHolderState<HybridNitroUiFormProps>;'
-      );
-      expect(code).toContain(
-        'using HybridNitroUiFormComponentDescriptor = nitro::ViewComponentDescriptor<HybridNitroUiFormShadowNode>;'
-      );
-      expect(code).not.toContain('react::ConcreteViewShadowNode<');
-    });
-  });
+  ])(
+    "repoints the shadow node and keeps nitrogen's state (%s)",
+    (_platform, index) => {
+      withFormTree(null, (root) => {
+        const result = runPatch(root);
+        expect(result.status).toBe(0);
+        const code = readFileSync(join(root, HEADERS[index]), 'utf8');
+        expect(code).toContain(
+          'using HybridNitroUiFormShadowNode =\n' +
+            '      ::margelo::nitro::nitroui::ScrollShadowNode<' +
+            'HybridNitroUiFormComponentName, HybridNitroUiFormProps, ' +
+            'HybridNitroUiFormState>;'
+        );
+        expect(code).toContain('#include "NitroUiScrollShadow.hpp"');
+        // The Form is not self-sizing: this node is built *on* the generated state, and the
+        // descriptor keeps pointing at the alias. Losing either is a Form that cannot mount.
+        expect(code).toContain(
+          'using HybridNitroUiFormState = nitro::ViewPropsHolderState<HybridNitroUiFormProps>;'
+        );
+        expect(code).toContain(
+          'using HybridNitroUiFormComponentDescriptor = nitro::ViewComponentDescriptor<HybridNitroUiFormShadowNode>;'
+        );
+        expect(code).not.toContain('react::ConcreteViewShadowNode<');
+      });
+    }
+  );
 
   it('is idempotent', () => {
     withFormTree(null, (root) => {

@@ -70,8 +70,7 @@ export interface NitroUiMenuHandle {
  * The sizing key is Button's: only the trigger is laid out, and the items live
  * in a popup.
  */
-export interface NativeNitroUiMenuProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiMenuProps extends NitroUiIntrinsicProps {
   title: string;
   variant: string;
   size: string;
@@ -97,6 +96,7 @@ export interface NativeNitroUiMenuProps
  * make `testID`/`accessibilityLabel` optional again and type the callback props
  * as raw functions.
  */
-export const NativeNitroUiMenu = NitroUiMenuComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiMenuProps
->;
+export const NativeNitroUiMenu =
+  NitroUiMenuComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiMenuProps
+  >;

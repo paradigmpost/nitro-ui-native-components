@@ -646,11 +646,13 @@ export function patchGeneratedViews(root = process.cwd(), options = {}) {
   const generated = join(root, 'nitrogen/generated');
   // One component header per platform: Nitro types the props natively on each.
   const componentHeaders = (className) =>
-    ['apple', 'android'].map((platform) =>
-      findGeneratedFile(
-        join(generated, platform, 'c++/include'),
-        `${className}Component.hpp`
-      ) ?? join(generated, platform, 'c++/include', `${className}Component.hpp`)
+    ['apple', 'android'].map(
+      (platform) =>
+        findGeneratedFile(
+          join(generated, platform, 'c++/include'),
+          `${className}Component.hpp`
+        ) ??
+        join(generated, platform, 'c++/include', `${className}Component.hpp`)
     );
   const objCComponent = (className) =>
     join(generated, 'apple/c++/views', `${className}Component.mm`);

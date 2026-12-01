@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "classes": {
+    "BenchProbe": {
+      "android": {
+        "implementation": {
+          "className": "HybridBenchProbe"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBenchProbe",
+          "include": "\"HybridBenchProbe.hpp\""
+        },
+        "language": "c++"
+      }
+    }
+  }
+}

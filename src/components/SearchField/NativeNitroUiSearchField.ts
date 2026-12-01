@@ -40,8 +40,7 @@ export interface NitroUiSearchFieldHandle {
  * Props of the raw host component: every spec prop, always sent, with callbacks
  * in Nitro's `{ f: … }` wrapper.
  */
-export interface NativeNitroUiSearchFieldProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiSearchFieldProps extends NitroUiIntrinsicProps {
   value: string | null;
   defaultValue: string | null;
   mostRecentEventCount: number;
@@ -66,7 +65,8 @@ export interface NativeNitroUiSearchFieldProps
  * `onFocus`/`onBlur` are dropped from `ViewProps` because the wrapper owns those
  * names.
  */
-export const NativeNitroUiSearchField = NitroUiSearchFieldComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
-    NativeNitroUiSearchFieldProps
->;
+export const NativeNitroUiSearchField =
+  NitroUiSearchFieldComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
+      NativeNitroUiSearchFieldProps
+  >;

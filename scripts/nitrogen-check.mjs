@@ -134,10 +134,7 @@ try {
         failed = true;
       }
       for (const file of files) {
-        const source = readFileSync(
-          join(generated, 'generated', file),
-          'utf8'
-        );
+        const source = readFileSync(join(generated, 'generated', file), 'utf8');
         if (!source.includes(SIZING_MARKER)) {
           console.error(
             `nitrogen-check: ${file} does not carry the intrinsic-sizing patch.`

@@ -55,6 +55,7 @@ export interface NativeNitroUiPopoverProps {
  * The host component for the `NitroUiPopover` Hybrid View. The cast corrects only
  * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiPopover = NitroUiPopoverComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID'> & NativeNitroUiPopoverProps
->;
+export const NativeNitroUiPopover =
+  NitroUiPopoverComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID'> & NativeNitroUiPopoverProps
+  >;

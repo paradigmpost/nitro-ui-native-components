@@ -55,8 +55,7 @@ export interface NitroUiListItemHandle {
  * disappear between two commits (nitro#1184); `ListItem.tsx` turns `undefined`
  * into `null` and always sends the callback.
  */
-export interface NativeNitroUiListItemProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiListItemProps extends NitroUiIntrinsicProps {
   title: string | null;
   subtitle: string | null;
   value: string | null;
@@ -79,6 +78,8 @@ export interface NativeNitroUiListItemProps
  * would make `testID`/`accessibilityLabel` optional again and type the callback
  * as a raw function.
  */
-export const NativeNitroUiListItem = NitroUiListItemComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiListItemProps
->;
+export const NativeNitroUiListItem =
+  NitroUiListItemComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiListItemProps
+  >;

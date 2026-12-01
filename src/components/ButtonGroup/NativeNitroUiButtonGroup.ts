@@ -2,7 +2,10 @@ import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import type { NitroUiButtonGroupItem, NitroUiButtonGroupSize } from './ButtonGroup.nitro';
+import type {
+  NitroUiButtonGroupItem,
+  NitroUiButtonGroupSize,
+} from './ButtonGroup.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
 import { NitroUiButtonGroupComponent } from './ButtonGroup.nitro';
 
@@ -68,8 +71,7 @@ export interface NitroUiButtonGroupHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiButtonGroupProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiButtonGroupProps extends NitroUiIntrinsicProps {
   items: NitroUiButtonGroupItem[];
   appearance: string;
   variant: string;
@@ -95,7 +97,8 @@ export interface NativeNitroUiButtonGroupProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiButtonGroup = NitroUiButtonGroupComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
-    NativeNitroUiButtonGroupProps
->;
+export const NativeNitroUiButtonGroup =
+  NitroUiButtonGroupComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiButtonGroupProps
+  >;

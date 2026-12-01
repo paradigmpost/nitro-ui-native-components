@@ -52,8 +52,7 @@ export interface NitroUiIconButtonHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiIconButtonProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiIconButtonProps extends NitroUiIntrinsicProps {
   accessibilityLabel: string;
   systemImage: string | null;
   androidIcon: string | null;
@@ -78,7 +77,8 @@ export interface NativeNitroUiIconButtonProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * (the control's only name) optional again.
  */
-export const NativeNitroUiIconButton = NitroUiIconButtonComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
-    NativeNitroUiIconButtonProps
->;
+export const NativeNitroUiIconButton =
+  NitroUiIconButtonComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiIconButtonProps
+  >;

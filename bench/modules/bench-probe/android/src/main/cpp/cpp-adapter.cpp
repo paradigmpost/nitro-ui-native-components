@@ -1,5 +1,5 @@
 #include <jni.h>
-#include "benchprobeOnLoad.hpp"
+#include <BenchProbe/private/benchprobeOnLoad.hpp>
 
 #include <fbjni/fbjni.h>
 

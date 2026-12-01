@@ -40,8 +40,7 @@ export interface NitroUiProgressHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiProgressProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiProgressProps extends NitroUiIntrinsicProps {
   variant: string;
   appearance: string;
   contained: boolean;
@@ -59,6 +58,8 @@ export interface NativeNitroUiProgressProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiProgress = NitroUiProgressComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiProgressProps
->;
+export const NativeNitroUiProgress =
+  NitroUiProgressComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiProgressProps
+  >;

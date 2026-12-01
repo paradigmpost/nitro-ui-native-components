@@ -561,9 +561,9 @@ describe('the generated tables cover what they claim', () => {
     const generated = JSON.parse(
       readRepo('nitrogen/generated/hybrid-classes.json')
     );
-    expect(
-      checkSpecDecorators(manifests, readRepo, generated).join('\n')
-    ).toBe('');
+    expect(checkSpecDecorators(manifests, readRepo, generated).join('\n')).toBe(
+      ''
+    );
     generated.classes.NitroUiDeleted = generated.classes.NitroUiSwitch;
     expect(
       checkSpecDecorators(manifests, readRepo, generated).join('\n')
@@ -701,7 +701,6 @@ describe('the generated tables cover what they claim', () => {
     expect(host).toContain("[Switch, 'Switch']");
   });
 
-
   it('reads the decorators of the class it is asked about, and no other', () => {
     const source = [
       "@Apple({ language: 'swift', implementation: { className: 'HybridA' } })",
@@ -729,7 +728,9 @@ describe('the generated tables cover what they claim', () => {
         button,
         reading(source.replaceAll('class A ', 'class NitroUiButton '))
       ).join('\n')
-    ).toMatch(/@Apple names "HybridA", the manifest says "HybridNitroUiButton"/);
+    ).toMatch(
+      /@Apple names "HybridA", the manifest says "HybridNitroUiButton"/
+    );
   });
 });
 

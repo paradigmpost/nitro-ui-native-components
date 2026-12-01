@@ -39,8 +39,7 @@ export interface NitroUiSwitchHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiSwitchProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiSwitchProps extends NitroUiIntrinsicProps {
   value: boolean | null;
   defaultValue: boolean | null;
   mostRecentEventCount: number;
@@ -60,6 +59,7 @@ export interface NativeNitroUiSwitchProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiSwitch = NitroUiSwitchComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSwitchProps
->;
+export const NativeNitroUiSwitch =
+  NitroUiSwitchComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSwitchProps
+  >;

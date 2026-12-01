@@ -627,8 +627,6 @@ export function regionsFor(manifests) {
         }),
   });
   const NAME = (manifest) => manifest.name;
-  /** The directory a component's module lives in (a sub-view's is its parent's). */
-  const DIRECTORY = (manifest) => manifest.directory ?? manifest.name;
   const ID = (manifest) => manifest.id;
   const TAB = (manifest) => manifest.exampleTab;
   const QUOTED_ID = /^ {2}'([a-z0-9-]+)',$/;
@@ -982,7 +980,9 @@ export function checkSpecDecorators(manifests, readFile, classManifest) {
     ]) {
       const claim = decorators[platform];
       if (claim == null) {
-        problems.push(`${path}: ${manifest.hybridView} has no @${platform}(...)`);
+        problems.push(
+          `${path}: ${manifest.hybridView} has no @${platform}(...)`
+        );
         continue;
       }
       if (claim.className !== manifest.implementation) {

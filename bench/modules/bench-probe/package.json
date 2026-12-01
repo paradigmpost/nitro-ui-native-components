@@ -11,6 +11,9 @@
     ".": "./src/index.ts",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
   "scripts": {
     "nitrogen": "nitrogen"
   },

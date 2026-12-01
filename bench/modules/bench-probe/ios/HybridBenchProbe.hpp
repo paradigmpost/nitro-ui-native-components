@@ -9,7 +9,7 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
-#include "HybridBenchProbeSpec.hpp"
+#include <BenchProbe/HybridBenchProbeSpec.hpp>
 
 #include <memory>
 #include <string>
@@ -24,17 +24,17 @@ namespace margelo::nitro::benchprobe {
    */
   class HybridBenchProbe: public HybridBenchProbeSpec {
     public:
-      // Used by Nitro's autolinking (`createHybridObject('BenchProbe')`).
-      HybridBenchProbe(): HybridObject(TAG) { }
+      // The spec's public constructor: `new BenchProbe()` from JS.
+      HybridBenchProbe() = default;
 
       double getLastMountNs() override;
       double getLastPresentedNs() override;
 
       double now() override;
       void armMountObserver() override;
-      std::shared_ptr<Promise<double>> awaitMount(double timeoutMs) override;
-      std::shared_ptr<Promise<double>> awaitPresented(double timeoutMs) override;
-      std::shared_ptr<Promise<double>> nextFrameNs() override;
+      Promise<double> awaitMount(double timeoutMs) override;
+      Promise<double> awaitPresented(double timeoutMs) override;
+      Promise<double> nextFrameNs() override;
       double threadCpuNs(BenchThread thread) override;
       double footprintBytes() override;
       double nativeHeapBytes() override;

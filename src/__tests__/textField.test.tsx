@@ -257,7 +257,9 @@ describe('TextField · callbacks and ref', () => {
     const focus = jest.fn();
     const blur = jest.fn();
     const view = await render(<TextField ref={ref} testID="field" />);
-    const handedOver = nativeProps(view, 'field').hybridRef as (handle: unknown) => void;
+    const handedOver = nativeProps(view, 'field').hybridRef as (
+      handle: unknown
+    ) => void;
     ref.current?.focus();
     await act(async () => {
       view.unmount();

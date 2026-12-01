@@ -47,8 +47,7 @@ export interface NitroUiPickerHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiPickerProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiPickerProps extends NitroUiIntrinsicProps {
   options: string[];
   selectedIndex: number | null;
   defaultSelectedIndex: number;
@@ -69,6 +68,7 @@ export interface NativeNitroUiPickerProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiPicker = NitroUiPickerComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiPickerProps
->;
+export const NativeNitroUiPicker =
+  NitroUiPickerComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiPickerProps
+  >;

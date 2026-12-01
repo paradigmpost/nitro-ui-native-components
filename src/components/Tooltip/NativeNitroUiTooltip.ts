@@ -65,6 +65,7 @@ export interface NativeNitroUiTooltipProps {
  * The host component for the `NitroUiTooltip` Hybrid View. The cast corrects only
  * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiTooltip = NitroUiTooltipComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID'> & NativeNitroUiTooltipProps
->;
+export const NativeNitroUiTooltip =
+  NitroUiTooltipComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID'> & NativeNitroUiTooltipProps
+  >;

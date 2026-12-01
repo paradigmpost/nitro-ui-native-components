@@ -1,24 +1,22 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
-  "cxxNamespace": ["benchprobe"],
-  "ios": {
-    "iosModuleName": "BenchProbe"
+  "environment": "react-native",
+  "cxxNamespace": [
+    "benchprobe"
+  ],
+  "apple": {
+    "moduleName": "BenchProbe"
   },
   "android": {
-    "androidNamespace": ["benchprobe"],
-    "androidCxxLibName": "benchprobe"
+    "namespace": [
+      "benchprobe"
+    ],
+    "cxxLibName": "benchprobe"
   },
-  "autolinking": {
-    "BenchProbe": {
-      "ios": {
-        "language": "c++",
-        "implementationClassName": "HybridBenchProbe"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridBenchProbe"
-      }
-    }
-  },
-  "ignorePaths": ["node_modules", "**/node_modules", "lib", "dist"]
+  "ignorePaths": [
+    "node_modules",
+    "**/node_modules",
+    "lib",
+    "dist"
+  ]
 }

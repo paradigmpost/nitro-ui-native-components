@@ -5,9 +5,7 @@ import { useControlled } from '../core/useControlled';
 
 type Change = (value: boolean, eventCount: number) => void;
 
-const nativeChangeOf = (
-  onNativeChange: Change | null | undefined
-): Change => {
+const nativeChangeOf = (onNativeChange: Change | null | undefined): Change => {
   const change = onNativeChange;
   if (change == null) {
     throw new Error('useControlled must always wire a native callback.');

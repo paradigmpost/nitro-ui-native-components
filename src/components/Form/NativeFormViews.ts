@@ -3,7 +3,11 @@ import type { ViewProps } from 'react-native';
 
 import type { NitroCallbackProp } from '../../core/useStableCallback';
 import type { NitroUiFormAccessory } from './Form.nitro';
-import { NitroUiFormComponent, NitroUiFormRowComponent, NitroUiFormSectionComponent } from './Form.nitro';
+import {
+  NitroUiFormComponent,
+  NitroUiFormRowComponent,
+  NitroUiFormSectionComponent,
+} from './Form.nitro';
 
 /**
  * The raw host components of `Form`, `Form.Section` and `Form.Row`. Every prop is always
@@ -79,9 +83,10 @@ export interface NativeNitroUiFormProps {
 }
 
 /** The host component for the `NitroUiForm` Hybrid View. @internal */
-export const NativeNitroUiForm = NitroUiFormComponent as unknown as ComponentType<
-  ViewProps & NativeNitroUiFormProps
->;
+export const NativeNitroUiForm =
+  NitroUiFormComponent as unknown as ComponentType<
+    ViewProps & NativeNitroUiFormProps
+  >;
 
 // MARK: - Section
 
@@ -95,7 +100,10 @@ export interface NativeNitroUiFormSectionProps {
 }
 
 /** The host component for the `NitroUiFormSection` Hybrid View. @internal */
-export const NativeNitroUiFormSection = NitroUiFormSectionComponent as unknown as ComponentType<ViewProps & NativeNitroUiFormSectionProps>;
+export const NativeNitroUiFormSection =
+  NitroUiFormSectionComponent as unknown as ComponentType<
+    ViewProps & NativeNitroUiFormSectionProps
+  >;
 
 // MARK: - Row
 
@@ -111,6 +119,7 @@ export interface NativeNitroUiFormRowProps {
 }
 
 /** The host component for the `NitroUiFormRow` Hybrid View. @internal */
-export const NativeNitroUiFormRow = NitroUiFormRowComponent as unknown as ComponentType<
-  ViewProps & NativeNitroUiFormRowProps
->;
+export const NativeNitroUiFormRow =
+  NitroUiFormRowComponent as unknown as ComponentType<
+    ViewProps & NativeNitroUiFormRowProps
+  >;

@@ -48,8 +48,7 @@ export interface NitroUiChipHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiChipProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiChipProps extends NitroUiIntrinsicProps {
   label: string;
   variant: string;
   selected: boolean | null;
@@ -71,6 +70,7 @@ export interface NativeNitroUiChipProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiChip = NitroUiChipComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiChipProps
->;
+export const NativeNitroUiChip =
+  NitroUiChipComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiChipProps
+  >;

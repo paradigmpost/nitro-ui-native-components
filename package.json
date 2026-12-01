@@ -176,14 +176,14 @@
       [
         "custom",
         {
-          "script": "nitrogen",
-          "clean": "nitrogen/"
+          "script": "nitrogen"
         }
       ],
       [
         "module",
         {
-          "esm": true
+          "esm": false,
+          "configFile": true
         }
       ],
       [

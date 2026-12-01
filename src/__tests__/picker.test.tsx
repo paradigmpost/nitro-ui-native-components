@@ -184,9 +184,10 @@ describe('Picker · uncontrolled key', () => {
   it('names the picked title, and only the picked title of the current mount', async () => {
     const OPTIONS = ['One', 'Two', 'Three'];
     const view = await render(<Picker options={OPTIONS} testID="rt" />);
-    const reportedByNative = (
-      nativeProps(view, 'rt').onValueChange as (index: number, eventCount: number) => void
-    );
+    const reportedByNative = nativeProps(view, 'rt').onValueChange as (
+      index: number,
+      eventCount: number
+    ) => void;
 
     await act(async () => {
       reportedByNative(2, 1);

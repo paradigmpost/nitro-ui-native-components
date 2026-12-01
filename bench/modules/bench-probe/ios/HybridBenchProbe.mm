@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unistd.h>
@@ -74,7 +75,7 @@ namespace margelo::nitro::benchprobe {
 
   /// One armed mounting transaction. The mount hook and the display link run on the
   /// main queue while the arm and await calls come from the JS thread, hence the
-  /// mutex. Each promise resolves exactly once and is only reached via `shared_ptr`.
+  /// mutex. Each promise resolves exactly once; copies share one result.
   struct BenchMountCapture {
     std::mutex mutex;
     bool haveMount = false;
@@ -83,8 +84,8 @@ namespace margelo::nitro::benchprobe {
     int64_t presentedNs = -1;
     bool mountResolved = false;
     bool presentedResolved = false;
-    std::shared_ptr<Promise<double>> mountPromise;
-    std::shared_ptr<Promise<double>> presentedPromise;
+    std::optional<Promise<double>> mountPromise;
+    std::optional<Promise<double>> presentedPromise;
   };
 
   static std::mutex gCaptureMutex;
@@ -100,7 +101,7 @@ namespace margelo::nitro::benchprobe {
     if (capture == nullptr) {
       return;
     }
-    std::shared_ptr<Promise<double>> promise;
+    std::optional<Promise<double>> promise;
     double value = -1;
     {
       std::lock_guard<std::mutex> lock(capture->mutex);
@@ -112,7 +113,7 @@ namespace margelo::nitro::benchprobe {
       promise = Presented ? capture->presentedPromise : capture->mountPromise;
       value = static_cast<double>(Presented ? capture->presentedNs : capture->mountNs);
     }
-    if (promise != nullptr) {
+    if (promise.has_value()) {
       promise->resolve(value);
     }
   }
@@ -230,15 +231,15 @@ namespace margelo::nitro::benchprobe {
   /// Attaches a promise to an already-armed capture, or answers `-1` when there is
   /// nothing to wait for (no arm, or a failed hook).
   template <bool Presented>
-  static std::shared_ptr<Promise<double>> BenchProbeAwaitStamp(double timeoutMs) {
-    auto promise = Promise<double>::create();
+  static Promise<double> BenchProbeAwaitStamp(double timeoutMs) {
+    auto promise = Promise<double>::pending();
     std::shared_ptr<BenchMountCapture> capture;
     {
       std::lock_guard<std::mutex> lock(gCaptureMutex);
       capture = gCapture;
     }
     if (capture == nullptr || gMountHookFailed.load()) {
-      promise->resolve(-1);
+      promise.resolve(-1);
       return promise;
     }
     {
@@ -246,7 +247,7 @@ namespace margelo::nitro::benchprobe {
       bool& have = Presented ? capture->havePresented : capture->haveMount;
       int64_t& stamp = Presented ? capture->presentedNs : capture->mountNs;
       if (have) {
-        promise->resolve(static_cast<double>(stamp));
+        promise.resolve(static_cast<double>(stamp));
         return promise;
       }
       if (Presented) {
@@ -416,20 +417,20 @@ namespace margelo::nitro::benchprobe {
     return static_cast<double>(gLastPresentedNs.load());
   }
 
-  std::shared_ptr<Promise<double>> HybridBenchProbe::awaitMount(double timeoutMs) {
+  Promise<double> HybridBenchProbe::awaitMount(double timeoutMs) {
     return BenchProbeAwaitStamp<false>(timeoutMs);
   }
 
-  std::shared_ptr<Promise<double>> HybridBenchProbe::awaitPresented(double timeoutMs) {
+  Promise<double> HybridBenchProbe::awaitPresented(double timeoutMs) {
     return BenchProbeAwaitStamp<true>(timeoutMs);
   }
 
-  std::shared_ptr<Promise<double>> HybridBenchProbe::nextFrameNs() {
-    auto promise = Promise<double>::create();
+  Promise<double> HybridBenchProbe::nextFrameNs() {
+    auto promise = Promise<double>::pending();
     // Shared between the display-link callback and the safety timer: the timer is
     // still armed when the frame arrives, so neither side may free the context.
     struct FrameContext {
-      std::shared_ptr<Promise<double>> promise;
+      std::optional<Promise<double>> promise;
       std::atomic<bool> settled{false};
     };
     auto context = std::make_shared<FrameContext>();

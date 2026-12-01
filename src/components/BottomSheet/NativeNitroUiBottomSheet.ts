@@ -74,6 +74,7 @@ export interface NativeNitroUiBottomSheetProps {
  * The host component for the `NitroUiBottomSheet` Hybrid View. The cast corrects
  * only the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiBottomSheet = NitroUiBottomSheetComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID'> & NativeNitroUiBottomSheetProps
->;
+export const NativeNitroUiBottomSheet =
+  NitroUiBottomSheetComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID'> & NativeNitroUiBottomSheetProps
+  >;

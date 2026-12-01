@@ -47,8 +47,7 @@ export interface NitroUiStepperHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiStepperProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiStepperProps extends NitroUiIntrinsicProps {
   value: number | null;
   defaultValue: number | null;
   mostRecentEventCount: number;
@@ -68,6 +67,7 @@ export interface NativeNitroUiStepperProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiStepper = NitroUiStepperComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiStepperProps
->;
+export const NativeNitroUiStepper =
+  NitroUiStepperComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiStepperProps
+  >;

@@ -34,16 +34,19 @@ import java.io.RandomAccessFile
  * with frame times.
  */
 class HybridBenchProbe : HybridBenchProbeSpec() {
-  private companion object {
-    const val TAG = "NITRO_BENCH"
-    const val LOG_PREFIX = "NITRO_BENCH "
+  companion object : HybridBenchProbeSpec.Companion {
+    // The spec's public constructor: `new BenchProbe()` from JS.
+    override fun constructor(): HybridBenchProbe = HybridBenchProbe()
+
+    private const val TAG = "NITRO_BENCH"
+    private const val LOG_PREFIX = "NITRO_BENCH "
 
     /** `/proc/self/task/<tid>/stat` times are in USER_HZ ticks; Linux uses 100 Hz. */
-    const val TICKS_PER_SECOND = 100.0
-    const val NS_PER_TICK = 1_000_000_000.0 / TICKS_PER_SECOND
+    private const val TICKS_PER_SECOND = 100.0
+    private const val NS_PER_TICK = 1_000_000_000.0 / TICKS_PER_SECOND
 
     /** How long the pacing wait in `nextFrameNs` waits for a frame before reporting "now". */
-    const val FRAME_TIMEOUT_MS = 2_000L
+    private const val FRAME_TIMEOUT_MS = 2_000L
 
     /**
      * A backstop for a window that never draws, not the wait the runner asked for. The
@@ -51,7 +54,7 @@ class HybridBenchProbe : HybridBenchProbeSpec() {
      * (`BENCH_DEFAULT_TIMEOUTS.android.presentationCeilingMs` in `bench/src/plan.ts`,
      * which must match), so the backstop never answers in the requested timeout's place.
      */
-    const val PRESENTATION_CEILING_MS = 2_000L
+    private const val PRESENTATION_CEILING_MS = 2_000L
   }
 
   /**

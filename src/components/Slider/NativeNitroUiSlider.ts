@@ -44,8 +44,7 @@ export interface NitroUiSliderHandle {
  * No spec prop is optional: Fabric sends `null` for a removed prop, which
  * crashes an optional one (nitro#1184).
  */
-export interface NativeNitroUiSliderProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiSliderProps extends NitroUiIntrinsicProps {
   value: number | null;
   defaultValue: number | null;
   mostRecentEventCount: number;
@@ -68,6 +67,7 @@ export interface NativeNitroUiSliderProps
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiSlider = NitroUiSliderComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSliderProps
->;
+export const NativeNitroUiSlider =
+  NitroUiSliderComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSliderProps
+  >;

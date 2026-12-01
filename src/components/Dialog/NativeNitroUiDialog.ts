@@ -71,6 +71,7 @@ export interface NativeNitroUiDialogProps {
  * The host component for the `NitroUiDialog` Hybrid View. The cast corrects only
  * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiDialog = NitroUiDialogComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID'> & NativeNitroUiDialogProps
->;
+export const NativeNitroUiDialog =
+  NitroUiDialogComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID'> & NativeNitroUiDialogProps
+  >;

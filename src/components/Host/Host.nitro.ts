@@ -18,7 +18,6 @@ import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
   language: 'kotlin',
   implementation: { className: 'HybridNitroUiHost' },
 })
-export declare class NitroUiHost extends HybridView {
-}
+export declare class NitroUiHost extends HybridView {}
 
 export * from '#nitro/NitroUiHost';

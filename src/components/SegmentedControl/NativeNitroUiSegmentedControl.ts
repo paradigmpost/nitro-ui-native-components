@@ -53,8 +53,7 @@ export interface NitroUiSegmentedControlHandle {
  * `undefined` into `null` and a missing array into `[]`, and always sends the
  * callback.
  */
-export interface NativeNitroUiSegmentedControlProps
-  extends NitroUiIntrinsicProps {
+export interface NativeNitroUiSegmentedControlProps extends NitroUiIntrinsicProps {
   options: string[];
   selectedIndex: number | null;
   defaultSelectedIndex: number;
@@ -74,7 +73,8 @@ export interface NativeNitroUiSegmentedControlProps
  * `ViewProps`, which would make `testID`/`accessibilityLabel` optional again and
  * type the callback as a raw function.
  */
-export const NativeNitroUiSegmentedControl = NitroUiSegmentedControlComponent as unknown as ComponentType<
-  Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
-    NativeNitroUiSegmentedControlProps
->;
+export const NativeNitroUiSegmentedControl =
+  NitroUiSegmentedControlComponent as unknown as ComponentType<
+    Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
+      NativeNitroUiSegmentedControlProps
+  >;
