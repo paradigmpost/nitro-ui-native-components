@@ -1,6 +1,7 @@
 // The one place in this library that hosts SwiftUI. Every component's Hybrid View owns exactly one
 // host, created with it and never replaced.
 
+import NitroUiNative
 import ObjectiveC
 import SwiftUI
 import UIKit

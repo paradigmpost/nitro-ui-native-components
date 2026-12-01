@@ -3,7 +3,8 @@
 
 #import <Foundation/Foundation.h>
 
-extern void NitroUiDeclareDeclaredFallbacks(void);
+// Defined in Swift (`NitroUiDeclaredFallbacks.swift`) with `@_cdecl`.
+extern "C" void NitroUiDeclareDeclaredFallbacks(void);
 
 @interface NitroUiDeclaredFallbacksLoader : NSObject
 @end

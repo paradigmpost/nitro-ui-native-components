@@ -3,6 +3,7 @@
 // closed dialog costs only a view.
 
 import NitroModules
+import NitroUiNative
 import UIKit
 
 private typealias NitroUiDialogPerf = margelo.nitro.nitroui.NitroUiPerf

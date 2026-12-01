@@ -2,6 +2,7 @@
 // Native views.
 
 import NitroModules
+import NitroUiNative
 import UIKit
 
 private typealias NitroUiBottomSheetPerf = margelo.nitro.nitroui.NitroUiPerf

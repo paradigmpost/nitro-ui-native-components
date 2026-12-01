@@ -3,6 +3,7 @@
 // from the JS thread.
 
 import NitroModules
+import NitroUiNative
 import UIKit
 
 private typealias NitroUiPopoverPerf = margelo.nitro.nitroui.NitroUiPerf

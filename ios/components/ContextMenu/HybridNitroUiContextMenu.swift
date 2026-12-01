@@ -2,6 +2,7 @@
 // Fabric already mounts the React Native children.
 
 import NitroModules
+import NitroUiNative
 import UIKit
 
 // Perf ring buffer, shared with C++ and Kotlin.

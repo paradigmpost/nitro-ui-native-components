@@ -2,6 +2,7 @@
 // the hosting controller is built when the tooltip presents, from a window of its own.
 
 import NitroModules
+import NitroUiNative
 import SwiftUI
 import UIKit
 

@@ -2,7 +2,7 @@
 
 #import <UIKit/UIKit.h>
 
-#include "NitroUiSystemImages.hpp"
+#include "../NitroUiSystemImages.hpp"
 
 #include <dispatch/dispatch.h>
 

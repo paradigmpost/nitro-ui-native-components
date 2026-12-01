@@ -28,6 +28,7 @@
     "CHANGELOG.md",
     "NOTICE",
     "licenses",
+    "Package.swift",
     "*.podspec",
     "!ios/build",
     "!android/build",
@@ -252,5 +253,11 @@
     "@react-native-harness/platform-apple@1.6.0": "patches/@react-native-harness%2Fplatform-apple@1.6.0.patch",
     "@react-native-harness/platform-android@1.6.0": "patches/@react-native-harness%2Fplatform-android@1.6.0.patch",
     "@react-native-harness/ui@1.6.0": "patches/@react-native-harness%2Fui@1.6.0.patch"
+  },
+  "swiftpmConfig": {
+    "name": "NitroUi",
+    "dependencies": [
+      "react-native-nitro-modules"
+    ]
   }
 }
