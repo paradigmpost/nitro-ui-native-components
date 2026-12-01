@@ -121,6 +121,10 @@ for (const name of fs.readdirSync(path.join(root, "src/components")).sort()) {
   const gen = generated.filter(({ f }) => viewNames.some((v) => path.basename(f).includes(v)));
   const iosM = sumMarkers(ios);
   const androidM = sumMarkers(android);
+  // Whether the SwiftUI content lives in the same file as the Nitro 0.37 Hybrid View class
+  const iosSources = ios.map((f) => read(path.join(root, f.path)));
+  const contentFiles = iosSources.filter((src) => /:\s*NitroUIContent\b/.test(src)).length;
+  const contentWithHybrid = iosSources.filter((src) => /:\s*NitroUIContent\b/.test(src) && /class HybridNitroUi\w+/.test(src)).length;
   const hasChildren = viewNames.some((v) => contentChildren.has(`Hybrid${v}`)) || !!manifest.androidViewManager;
   components.push({
     name,
@@ -133,6 +137,7 @@ for (const name of fs.readdirSync(path.join(root, "src/components")).sort()) {
     wrapperImports: parseWrapper(dir),
     ios: { files: ios, loc: ios.reduce((s, f) => s + f.loc, 0), markers: iosM },
     android: { files: android, loc: android.reduce((s, f) => s + f.loc, 0), markers: androidM },
+    swiftUIContent: { files: contentFiles, sharedWithHybridView: contentWithHybrid },
     generated: { files: gen.length, loc: gen.reduce((s, g) => s + loc(g.src), 0) },
   });
 }
@@ -177,6 +182,8 @@ const coreLoc = (xs) => xs.reduce((s, f) => s + f.loc, 0);
 p(`${components.length} components, ${components.reduce((s, c) => s + c.hybridViews.length, 0)} Hybrid Views.`);
 p(`Component native code: ${total(components.map((c) => c.ios), "loc")} lines of Swift, ${total(components.map((c) => c.android), "loc")} lines of Kotlin.`);
 p(`Shared code: iOS core ${coreLoc(core.ios)}, Android core ${coreLoc(core.android)} (+${coreLoc(core.androidShared)} in other shared Kotlin), C++ ${coreLoc(core.cpp)}, patch-nitrogen.mjs ${core.patchNitrogenLoc}.`);
+const withContent = components.filter((c) => c.swiftUIContent.files);
+p(`SwiftUI content: ${withContent.length} components declare a NitroUIContent view; in ${withContent.filter((c) => c.swiftUIContent.sharedWithHybridView).length} it shares a file with the Nitro 0.37 Hybrid View class.`);
 p(`Generated Nitrogen code for the views: ${total(components.map((c) => c.generated), "files")} files, ${total(components.map((c) => c.generated), "loc")} lines (regenerated, not ported).`);
 p();
 p(`| Component | Views | Props | Callbacks | Methods | Swift | Kotlin | Sizing | Needs on NitroUI | Effort |`);
