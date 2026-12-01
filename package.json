@@ -1,0 +1,9 @@
+{
+  "name": "nitro-ui-native-components",
+  "private": true,
+  "type": "module",
+  "description": "Feasibility study: react-native-nitro-ui on NitroUI",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
