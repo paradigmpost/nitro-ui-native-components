@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiButtonConfig } from './NitroUiButtonConfig';
-import type { NitroUiButtonMethods, NitroUiButtonSize } from './Button.nitro';
+import type { NitroUiButtonSize } from './Button.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiButtonComponent } from './Button.nitro';
 
 type PressHandler = () => void;
 type HybridRefHandler = (view: NitroUiButtonHandle) => void;
@@ -50,7 +46,7 @@ export interface NitroUiButtonHandle {
  * into `null` and always sends an `onPress`.
  */
 export interface NativeNitroUiButtonProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   title: string;
   variant: string;
   size: string;
@@ -68,13 +64,10 @@ export interface NativeNitroUiButtonProps
 
 /**
  * The host component for the `NitroUiButton` Hybrid View. The cast corrects only
- * the props type: `getHostComponent` intersects it with `ViewProps`, which would
+ * the props type: the generated component intersects it with `ViewProps`, which would
  * make `testID`/`accessibilityLabel` optional again and type the callback props
  * as raw functions.
  */
-export const NativeNitroUiButton = getHostComponent<
-  NativeNitroUiButtonProps,
-  NitroUiButtonMethods
->('NitroUiButton', () => NitroUiButtonConfig) as unknown as ComponentType<
+export const NativeNitroUiButton = NitroUiButtonComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiButtonProps
 >;

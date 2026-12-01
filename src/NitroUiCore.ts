@@ -1,12 +1,10 @@
-import { NitroModules } from 'react-native-nitro-modules';
-
 import { materialThemeReport } from './MaterialTheme';
 
-import type {
+import {
   NitroUiCore,
-  NitroUiPerfEvent,
-  NitroUiSizingStats,
-  NitroUiSizingTraceEvent,
+  type NitroUiPerfEvent,
+  type NitroUiSizingStats,
+  type NitroUiSizingTraceEvent,
 } from './NitroUiCore.nitro';
 
 let core: NitroUiCore | null = null;
@@ -18,7 +16,7 @@ let core: NitroUiCore | null = null;
  */
 function getCore(): NitroUiCore {
   if (core == null) {
-    core = NitroModules.createHybridObject<NitroUiCore>('NitroUiCore');
+    core = new NitroUiCore();
   }
   return core;
 }

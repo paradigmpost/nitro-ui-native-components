@@ -1,14 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiMenuRow } from '../Menu/Menu.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import type { NitroUiContextMenuMethods } from './ContextMenu.nitro';
-import { NitroUiContextMenuConfig } from './NitroUiContextMenuConfig';
+import { NitroUiContextMenuComponent } from './ContextMenu.nitro';
 
 type SelectHandler = (id: string) => void;
 type VoidHandler = () => void;
@@ -53,7 +48,7 @@ export interface NitroUiContextMenuHandle {
  * rather than replacing any: `testID`, `style` and the accessibility props are
  * the wrapper's own, because the wrapper is the view React Native styles.
  */
-export interface NativeNitroUiContextMenuProps extends HybridViewProps {
+export interface NativeNitroUiContextMenuProps {
   rows: NitroUiMenuRow[];
   title: string | null;
   disabled: boolean;
@@ -69,10 +64,4 @@ export interface NativeNitroUiContextMenuProps extends HybridViewProps {
  * The host component for the `NitroUiContextMenu` Hybrid View. The cast corrects
  * only the props type.
  */
-export const NativeNitroUiContextMenu = getHostComponent<
-  NativeNitroUiContextMenuProps,
-  NitroUiContextMenuMethods
->(
-  'NitroUiContextMenu',
-  () => NitroUiContextMenuConfig
-) as unknown as ComponentType<ViewProps & NativeNitroUiContextMenuProps>;
+export const NativeNitroUiContextMenu = NitroUiContextMenuComponent as unknown as ComponentType<ViewProps & NativeNitroUiContextMenuProps>;

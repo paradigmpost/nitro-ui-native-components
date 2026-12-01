@@ -22,7 +22,7 @@ import {
   nitroUiHybridObjectsReset,
 } from '../../__mocks__/react-native-nitro-modules';
 
-// A host element (`'NitroUiProgress'`) stands for the native view, and the mount
+// A host element (`'nitroui.NitroUiProgress'`) stands for the native view, and the mount
 // and cleanup of the probe's effect stand for the view filing and forgetting its
 // id. A discarded render is made with a `Suspense` update: React keeps the
 // mounted fibers and throws the in-flight render away.
@@ -90,7 +90,7 @@ function Probe({
   if (gate !== null) {
     use(gate);
   }
-  return createElement('NitroUiProgress', { sizingId });
+  return createElement('nitroui.NitroUiProgress', { sizingId });
 }
 
 function boundary(
@@ -154,7 +154,7 @@ function prop(instance: ReactTestInstance, name: string): unknown {
 
 /** The id on the one `NitroUiProgress` in the tree. */
 function idOnView(tree: ReactTestRenderer): number {
-  return prop(onlyHost(tree, 'NitroUiProgress'), 'sizingId') as number;
+  return prop(onlyHost(tree, 'nitroui.NitroUiProgress'), 'sizingId') as number;
 }
 
 /** How often an id was filed / forgotten, per the probe's effect lifetimes. */
@@ -267,7 +267,7 @@ describe('useSizingId(configuration)', () => {
 // stays mounted, so they must not change the id.
 describe('Progress · sizing id follows the view key', () => {
   function progressProps(tree: ReactTestRenderer): Record<string, unknown> {
-    return onlyHost(tree, 'NitroUiProgress').props as unknown as Record<
+    return onlyHost(tree, 'nitroui.NitroUiProgress').props as unknown as Record<
       string,
       unknown
     >;

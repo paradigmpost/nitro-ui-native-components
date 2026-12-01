@@ -1,26 +1,32 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /** The trailing accessory of a form row: a disclosure chevron or a checkmark. */
 export type NitroUiFormAccessory = 'none' | 'disclosure' | 'checkmark';
 
 /**
+ * The Hybrid View React renders as `NitroUiForm`. @internal
+ *
  * Native props of the `NitroUiForm` Hybrid View: a grouped, scrolling list of sections. On iOS
  * it is an inset-grouped `UICollectionView` whose cells hold the React Native rows; on Android
  * the rows stay inside React Native's own scroll view with Material shapes drawn behind them.
  */
-export interface NitroUiFormProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiForm' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiForm' },
+})
+export declare class NitroUiForm extends HybridView {
   /** Keep the focused row visible while the keyboard is up. */
   keyboardAvoidance: boolean;
   /**
-   * How far the list is scrolled as of its last settle; `null` means not scrolled. The Form's
+   * How far the list is scrolled as of its last settle, `0` when not scrolled. The Form's
    * shadow node subtracts it, so `measure` on a row answers where the row is drawn. Android
    * ignores it: React Native's own `ScrollView` already carries the offset.
    */
-  nuiContentOffsetY: number | null;
+  nuiContentOffsetY: number;
   /** Benchmark instance id for perf marks; `null` disables marks for this view. */
   nuiPerfId: number | null;
   /**
@@ -35,9 +41,6 @@ export interface NitroUiFormProps extends HybridViewProps {
    * change (`0` when the keyboard is down). The wrapper reserves it at the end of the content.
    */
   onImeInset?: (inset: number) => void;
-}
-
-export interface NitroUiFormMethods extends HybridViewMethods {
   /**
    * Test-only: one line describing this Form as the platform sees it, as `key=value` pairs
    * separated by `;`.
@@ -63,12 +66,24 @@ export interface NitroUiFormMethods extends HybridViewMethods {
   nuiTestCommand(command: string): void;
 }
 
+export * from '#nitro/NitroUiForm';
+
 /**
+ * The Hybrid View React renders as `NitroUiFormSection`. @internal
+ *
  * Native props of the `NitroUiFormSection` Hybrid View (`Form.Section`): a run of rows with a
  * header and a footer. On iOS its children become the section's list items and UIKit draws the
  * header and footer; on Android it draws the row shapes and the header text behind its children.
  */
-export interface NitroUiFormSectionProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiFormSection' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiFormSection' },
+})
+export declare class NitroUiFormSection extends HybridView {
   /** The header text, or `null` for none. */
   title: string | null;
   /** The footer text, or `null` for none. */
@@ -91,9 +106,6 @@ export interface NitroUiFormSectionProps extends HybridViewProps {
    * wrapper positions the section there, so each row's Yoga origin matches its cell.
    */
   onPlacement?: (top: number) => void;
-}
-
-export interface NitroUiFormSectionMethods extends HybridViewMethods {
   /**
    * Test-only: a `key=value` report of this section's rows and its header and footer sizes.
    *
@@ -102,11 +114,23 @@ export interface NitroUiFormSectionMethods extends HybridViewMethods {
   nuiTestSectionReport(): string;
 }
 
+export * from '#nitro/NitroUiFormSection';
+
 /**
+ * The Hybrid View React renders as `NitroUiFormRow`. @internal
+ *
  * Native props of the `NitroUiFormRow` Hybrid View (`Form.Row`): one cell. Its children stay
  * where Yoga put them, and the platform draws the cell's chrome around them.
  */
-export interface NitroUiFormRowProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiFormRow' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiFormRow' },
+})
+export declare class NitroUiFormRow extends HybridView {
   /** The trailing accessory. `'none'` adds nothing. */
   accessory: NitroUiFormAccessory;
   /** Selected state: the cell's selected background on iOS, `secondaryContainer` on Android. */
@@ -123,9 +147,6 @@ export interface NitroUiFormRowProps extends HybridViewProps {
    * out wider than its cell draws content where UIKit's hit-test never looks.
    */
   onContentBox?: (width: number) => void;
-}
-
-export interface NitroUiFormRowMethods extends HybridViewMethods {
   /**
    * Test-only: a `key=value` report of where the row is and how it was last laid out.
    *
@@ -141,17 +162,4 @@ export interface NitroUiFormRowMethods extends HybridViewMethods {
   nuiTestA11yClick(): void;
 }
 
-/** The Hybrid View React renders as `NitroUiForm`. @internal */
-export type NitroUiForm = HybridView<NitroUiFormProps, NitroUiFormMethods>;
-
-/** The Hybrid View React renders as `NitroUiFormSection`. @internal */
-export type NitroUiFormSection = HybridView<
-  NitroUiFormSectionProps,
-  NitroUiFormSectionMethods
->;
-
-/** The Hybrid View React renders as `NitroUiFormRow`. @internal */
-export type NitroUiFormRow = HybridView<
-  NitroUiFormRowProps,
-  NitroUiFormRowMethods
->;
+export * from '#nitro/NitroUiFormRow';

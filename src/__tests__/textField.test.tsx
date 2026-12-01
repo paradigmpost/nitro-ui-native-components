@@ -23,11 +23,11 @@ function nativeProps(view: RenderResult, testId: string): Props {
   return view.getByTestId(testId).props as unknown as Props;
 }
 
-/** Call a Nitro callback prop the way native would: through its `{ f }` wrapper. */
+/** Call a Nitro callback prop the way native would. */
 function fire(props: Props, name: string, ...args: unknown[]): void {
-  const prop = props[name] as { f: (...a: unknown[]) => void } | undefined;
+  const prop = props[name] as (...a: unknown[]) => void | undefined;
   if (prop == null) throw new Error(`${name} was not sent`);
-  prop.f(...args);
+  prop(...args);
 }
 
 describe('TextField · props', () => {
@@ -57,9 +57,7 @@ describe('TextField · props', () => {
       'onSubmitEditing',
       'hybridRef',
     ]) {
-      expect(typeof (props[name] as { f?: unknown } | undefined)?.f).toBe(
-        'function'
-      );
+      expect(typeof props[name]).toBe('function');
     }
   });
 
@@ -259,15 +257,13 @@ describe('TextField · callbacks and ref', () => {
     const focus = jest.fn();
     const blur = jest.fn();
     const view = await render(<TextField ref={ref} testID="field" />);
-    const handedOver = nativeProps(view, 'field').hybridRef as {
-      f: (handle: unknown) => void;
-    };
+    const handedOver = nativeProps(view, 'field').hybridRef as (handle: unknown) => void;
     ref.current?.focus();
     await act(async () => {
       view.unmount();
     });
     await act(async () => {
-      handedOver.f({ focus, blur });
+      handedOver({ focus, blur });
     });
     expect(focus).not.toHaveBeenCalled();
     expect(blur).not.toHaveBeenCalled();

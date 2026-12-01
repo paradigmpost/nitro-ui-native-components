@@ -1,10 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 export interface NitroUiMenuRow {
   /** Unique across the menu's rows. A pick reports it. */
@@ -29,13 +23,28 @@ export interface NitroUiMenuRow {
   checked: boolean | null;
 }
 
+/** In platform units (iOS points, Android dp). @internal */
+export interface NitroUiMenuSize {
+  width: number;
+  height: number;
+}
+
 /**
+ * @internal
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiMenuProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiMenu' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiMenu' },
+})
+export declare class NitroUiMenu extends HybridView {
   /** The trigger's text. Also the default accessibility label. */
   title: string;
   /** 'filled' | 'tonal' | 'outlined' | 'text' | 'elevated'. */
@@ -73,9 +82,26 @@ export interface NitroUiMenuProps
    * half of the split button runs it.
    */
   primaryAction?: () => void;
-}
-
-export interface NitroUiMenuMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /** Reads a size cached on the UI thread; safe to call from the JS thread. */
   measureContent(): NitroUiMenuSize;
 
@@ -144,11 +170,4 @@ export interface NitroUiMenuMethods extends HybridViewMethods {
   nuiTestMenuPixelReport(): string;
 }
 
-/** In platform units (iOS points, Android dp). @internal */
-export interface NitroUiMenuSize {
-  width: number;
-  height: number;
-}
-
-/** @internal */
-export type NitroUiMenu = HybridView<NitroUiMenuProps, NitroUiMenuMethods>;
+export * from '#nitro/NitroUiMenu';

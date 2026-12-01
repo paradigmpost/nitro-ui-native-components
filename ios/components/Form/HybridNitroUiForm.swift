@@ -179,9 +179,9 @@ final class HybridNitroUiForm: HybridNitroUiFormSpec, RecyclableView {
     set { imeInset = newValue }
   }
 
-  var nuiContentOffsetY: Variant_NullType_Double {
-    get { receivedContentOffsetY.map { .second($0) } ?? .first(.null) }
-    set { receivedContentOffsetY = newValue.asType(Double.self) }
+  var nuiContentOffsetY: Double {
+    get { receivedContentOffsetY ?? 0 }
+    set { receivedContentOffsetY = newValue }
   }
 
   func afterUpdate() {

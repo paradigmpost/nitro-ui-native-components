@@ -1,0 +1,379 @@
+{
+  "version": 2,
+  "classes": {
+    "NitroUiBottomSheet": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiBottomSheet"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiBottomSheet"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiButton"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiButton"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiButtonGroup": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiButtonGroup"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiButtonGroup"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiCheckbox": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiCheckbox"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiCheckbox"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiChip": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiChip"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiChip"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiContextMenu": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiContextMenu"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiContextMenu"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiCore": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiCore",
+          "include": "\"HybridNitroUiCore.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiCore",
+          "include": "\"HybridNitroUiCore.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "NitroUiDatePicker": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiDatePicker"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiDatePicker"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiDialog": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiDialog"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiDialog"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiForm": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiForm"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiForm"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiFormRow": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiFormRow"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiFormRow"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiFormSection": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiFormSection"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiFormSection"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiHost": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiHost"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiHost"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiIconButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiIconButton"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiIconButton"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiListItem": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiListItem"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiListItem"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiMaterialTheme": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiMaterialTheme"
+        },
+        "language": "kotlin"
+      }
+    },
+    "NitroUiMenu": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiMenu"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiMenu"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiPicker": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiPicker"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiPicker"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiPopover": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiPopover"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiPopover"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiProgress": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiProgress"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiProgress"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiSearchField": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiSearchField"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiSearchField"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiSegmentedControl": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiSegmentedControl"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiSegmentedControl"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiSlider": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiSlider"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiSlider"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiStepper": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiStepper"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiStepper"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiSwitch": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiSwitch"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiSwitch"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiTextField": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiTextField"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiTextField"
+        },
+        "language": "swift"
+      }
+    },
+    "NitroUiTooltip": {
+      "android": {
+        "implementation": {
+          "className": "HybridNitroUiTooltip"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNitroUiTooltip"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

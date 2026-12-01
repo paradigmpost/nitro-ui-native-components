@@ -24,7 +24,7 @@ internal class NitroUiBottomSheetViewManager : ViewGroupManager<BottomSheetHost>
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiBottomSheet"
+  override fun getName(): String = "nitroui.NitroUiBottomSheet"
 
   override fun createViewInstance(reactContext: ThemedReactContext): BottomSheetHost {
     val hybridView = HybridNitroUiBottomSheet(reactContext)
@@ -43,9 +43,7 @@ internal class NitroUiBottomSheetViewManager : ViewGroupManager<BottomSheetHost>
         ?: throw Error("Couldn't find view $view in local views table!")
     val hybridView = holder.hybridView
     val oldState = holder.lastState
-    hybridView.beforeUpdate()
     HybridNitroUiBottomSheetStateUpdater.updateViewProps(hybridView, stateWrapper, oldState)
-    hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }

@@ -25,7 +25,7 @@ internal class NitroUiPopoverViewManager : ViewGroupManager<PopoverHost>() {
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiPopover"
+  override fun getName(): String = "nitroui.NitroUiPopover"
 
   override fun createViewInstance(reactContext: ThemedReactContext): PopoverHost {
     val hybridView = HybridNitroUiPopover(reactContext)
@@ -44,9 +44,7 @@ internal class NitroUiPopoverViewManager : ViewGroupManager<PopoverHost>() {
         ?: throw Error("Couldn't find view $view in local views table!")
     val hybridView = holder.hybridView
     val oldState = holder.lastState
-    hybridView.beforeUpdate()
     HybridNitroUiPopoverStateUpdater.updateViewProps(hybridView, stateWrapper, oldState)
-    hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }

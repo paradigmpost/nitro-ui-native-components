@@ -1,16 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
-import { NitroUiBottomSheetConfig } from './NitroUiBottomSheetConfig';
-import type {
-  NitroUiBottomSheetMethods,
-  NitroUiSheetDetent,
-} from './BottomSheet.nitro';
+import type { NitroUiSheetDetent } from './BottomSheet.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiBottomSheetComponent } from './BottomSheet.nitro';
 
 type PresentedChangeHandler = (presented: boolean, eventCount: number) => void;
 type DetentChangeHandler = (index: number) => void;
@@ -59,7 +52,7 @@ export interface NitroUiBottomSheetHandle {
  * A sheet is not self-sizing, so there are no sizing props: its node's `style`
  * is the content's box, which the wrapper writes from `onContentBox`.
  */
-export interface NativeNitroUiBottomSheetProps extends HybridViewProps {
+export interface NativeNitroUiBottomSheetProps {
   presented: boolean;
   mostRecentEventCount: number;
   detents: NitroUiSheetDetent[];
@@ -79,14 +72,8 @@ export interface NativeNitroUiBottomSheetProps extends HybridViewProps {
 
 /**
  * The host component for the `NitroUiBottomSheet` Hybrid View. The cast corrects
- * only the props type, which `getHostComponent` intersects with `ViewProps`.
+ * only the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiBottomSheet = getHostComponent<
-  NativeNitroUiBottomSheetProps,
-  NitroUiBottomSheetMethods
->(
-  'NitroUiBottomSheet',
-  () => NitroUiBottomSheetConfig
-) as unknown as ComponentType<
+export const NativeNitroUiBottomSheet = NitroUiBottomSheetComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID'> & NativeNitroUiBottomSheetProps
 >;

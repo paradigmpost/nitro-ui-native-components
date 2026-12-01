@@ -1,6 +1,6 @@
 #include <jni.h>
 #include "NitroUiSizingJni.hpp"
-#include "nitrouiOnLoad.hpp"
+#include <NitroUi/private/nitrouiOnLoad.hpp>
 #include "core/NitroUiPerf.hpp"
 
 #include <fbjni/fbjni.h>

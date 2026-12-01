@@ -1,16 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
-import { NitroUiTooltipConfig } from './NitroUiTooltipConfig';
-import type {
-  NitroUiTooltipAction,
-  NitroUiTooltipMethods,
-} from './Tooltip.nitro';
+import type { NitroUiTooltipAction } from './Tooltip.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiTooltipComponent } from './Tooltip.nitro';
 
 type PresentedChangeHandler = (presented: boolean, eventCount: number) => void;
 type ActionHandler = (id: string) => void;
@@ -54,7 +47,7 @@ export interface NitroUiTooltipHandle {
  * in Nitro's `{ f: … }` wrapper. A tooltip is not self-sizing, so there are no
  * sizing props.
  */
-export interface NativeNitroUiTooltipProps extends HybridViewProps {
+export interface NativeNitroUiTooltipProps {
   presented: boolean;
   mostRecentEventCount: number;
   message: string;
@@ -70,11 +63,8 @@ export interface NativeNitroUiTooltipProps extends HybridViewProps {
 
 /**
  * The host component for the `NitroUiTooltip` Hybrid View. The cast corrects only
- * the props type, which `getHostComponent` intersects with `ViewProps`.
+ * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiTooltip = getHostComponent<
-  NativeNitroUiTooltipProps,
-  NitroUiTooltipMethods
->('NitroUiTooltip', () => NitroUiTooltipConfig) as unknown as ComponentType<
+export const NativeNitroUiTooltip = NitroUiTooltipComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID'> & NativeNitroUiTooltipProps
 >;

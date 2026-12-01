@@ -1,13 +1,21 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
- * Native props of the `NitroUiChip` Hybrid View.
+ * A size in platform units (iOS points / Android density-independent pixels).
+ * Per-component because nitrogen generates one struct per name.
+ *
+ * @internal Only reachable through a Hybrid View, which is not public.
+ */
+export interface NitroUiChipSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The Hybrid View React renders as `NitroUiChip`.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example
+ * and tests, and for the typed `hybridRef` handle.
  *
  * A filter chip has a value, so `selected` uses the event-count handshake; an
  * assist chip is a press and reports `onPress`. Both sets are always sent, so a
@@ -16,8 +24,15 @@ import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
  * No prop is optional except the callbacks: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184).
  */
-export interface NitroUiChipProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiChip' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiChip' },
+})
+export declare class NitroUiChip extends HybridView {
   /** The chip's text, and its default accessibility label. */
   label: string;
   /** `'filter' | 'assist'`; anything else is `'filter'`. */
@@ -61,9 +76,26 @@ export interface NitroUiChipProps
   onSelectedChange?: (selected: boolean, eventCount: number) => void;
   /** An assist chip's tap. */
   onPress?: () => void;
-}
-
-export interface NitroUiChipMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread.
@@ -122,21 +154,4 @@ export interface NitroUiChipMethods extends HybridViewMethods {
   nuiTestPixelReport(): string;
 }
 
-/**
- * A size in platform units (iOS points / Android density-independent pixels).
- * Per-component because nitrogen generates one struct per name.
- *
- * @internal Only reachable through a Hybrid View, which is not public.
- */
-export interface NitroUiChipSize {
-  width: number;
-  height: number;
-}
-
-/**
- * The Hybrid View React renders as `NitroUiChip`.
- *
- * @internal Not public and not semver surface: exported for this repo's example
- * and tests, and for the typed `hybridRef` handle.
- */
-export type NitroUiChip = HybridView<NitroUiChipProps, NitroUiChipMethods>;
+export * from '#nitro/NitroUiChip';

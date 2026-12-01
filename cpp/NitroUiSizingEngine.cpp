@@ -214,6 +214,16 @@ namespace margelo::nitro::nitroui {
     components_.insert_or_assign(std::string(componentName), binding);
   }
 
+  const char* NitroUiSizingEngine::specNameOf(const char* fabricName) {
+    const char* name = fabricName;
+    for (const char* character = fabricName; *character != '\0'; ++character) {
+      if (*character == '.') {
+        name = character + 1;
+      }
+    }
+    return name;
+  }
+
   void NitroUiSizingEngine::bind(const char* componentName, const NitroUiStateRef& state) {
     if (componentName == nullptr || state == nullptr) {
       return;
@@ -221,7 +231,7 @@ namespace margelo::nitro::nitroui {
     NitroUiComponentBinding binding{};
     {
       const std::shared_lock<std::shared_mutex> lock(mutex_);
-      auto iterator = components_.find(std::string(componentName));
+      auto iterator = components_.find(std::string(specNameOf(componentName)));
       if (iterator == components_.end() || iterator->second.bindInstance == nullptr) {
         return;
       }

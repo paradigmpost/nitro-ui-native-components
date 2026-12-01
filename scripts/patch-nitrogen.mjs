@@ -2,15 +2,13 @@
 // Post-processes nitrogen's generated code. Called by `bun run nitrogen`, which
 // builder-bob's `custom` target also runs, so a packed tarball ships patched code.
 //
-// 1. Base ViewProps on Android: Nitro 0.37.1's generated Props constructor never
-//    calls `Props::initializeDynamicProps`, which drops backgroundColor, opacity,
-//    testID and the rest (fixed upstream in margelo/nitro#1749, nightlies only).
-// 2. Intrinsic sizing: for every view in `nitro-ui.sizing.json`, the generated
+// 1. Intrinsic sizing: for every view in `nitro-ui.sizing.json`, the generated
 //    state, shadow node and component descriptor aliases are repointed at this
 //    library's types, with a state hook in the iOS `.mm` and the Android manager.
-// 3. Content children: for every view in `CONTENT_CHILDREN_VIEWS`, the generated
+//    Nitro generates one component header per platform, and both are patched.
+// 2. Content children: for every view in `CONTENT_CHILDREN_VIEWS`, the generated
 //    iOS `.mm` mounts React Native children into the view's `contentView`.
-// 4. Scroll-corrected shadow node: for every view in `SCROLL_SHADOW_VIEWS`, the
+// 3. Scroll-corrected shadow node: for every view in `SCROLL_SHADOW_VIEWS`, the
 //    shadow-node alias is repointed at `nitroui::ScrollShadowNode`.
 //
 // Idempotent. Exits 1 when a generated file has neither the upstream fix nor the
@@ -25,59 +23,6 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-export const PATCH_MARKER = '// nitro-ui: initializeDynamicProps';
-
-const INCLUDE_ANCHOR = '#include <NitroModules/ReactProp.hpp>';
-const COMPAT_INCLUDE = '#include "NitroUiPropsCompat.hpp"';
-/** `) { }` closing the Props ctor, followed by `filterObjectKeys`. */
-const EMPTY_CTOR = /\) \{ \}(\r?\n\r?\n[ ]{2}bool \w+::filterObjectKeys)/;
-const UPSTREAM_CALL = 'RawPropsCompat::initializeDynamicProps';
-
-/**
- * @param {string} source contents of a nitrogen-generated `*Component.cpp`
- * @param {string} fileName only used for error messages
- * @returns {{ code: string, status: 'patched' | 'already-patched' | 'upstream' | 'error', error?: string }}
- */
-export function patchComponentSource(source, fileName = 'Component.cpp') {
-  if (source.includes(UPSTREAM_CALL)) {
-    return { code: source, status: 'upstream' };
-  }
-  if (source.includes(PATCH_MARKER)) {
-    // Still assert the call is there, in case someone hand-edits half of it.
-    return source.includes('::nitroui::compat::initializeDynamicProps(')
-      ? { code: source, status: 'already-patched' }
-      : {
-          code: source,
-          status: 'error',
-          error: `${fileName}: marker found but the call is missing`,
-        };
-  }
-  if (!EMPTY_CTOR.test(source)) {
-    return {
-      code: source,
-      status: 'error',
-      error: `${fileName}: Props constructor pattern not found - nitrogen changed its output shape, update patch-nitrogen.mjs (margelo/nitro#1656).`,
-    };
-  }
-  if (!source.includes(INCLUDE_ANCHOR)) {
-    return {
-      code: source,
-      status: 'error',
-      error: `${fileName}: "${INCLUDE_ANCHOR}" not found - cannot add the compat include.`,
-    };
-  }
-
-  let code = source;
-  if (!code.includes(COMPAT_INCLUDE)) {
-    code = code.replace(INCLUDE_ANCHOR, `${INCLUDE_ANCHOR}\n${COMPAT_INCLUDE}`);
-  }
-  code = code.replace(
-    EMPTY_CTOR,
-    `) {\n    ${PATCH_MARKER}\n    ::nitroui::compat::initializeDynamicProps(*this, sourceProps, rawProps, filterObjectKeys);\n  }$1`
-  );
-  return { code, status: 'patched' };
-}
 
 // ---------------------------------------------------------------------------
 // Intrinsic sizing
@@ -135,6 +80,20 @@ export function readSizingConfig(root = process.cwd()) {
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Nitrogen prefixes the generated iOS component class with the Swift module
+ * name (`NitroUi_HybridNitroUiSwitchComponent`).
+ *
+ * @param {string} source
+ * @param {string} className
+ */
+function hasComponentImplementation(source, className) {
+  return new RegExp(
+    `^@implementation \\w+_${escapeRegExp(className)}Component\\b`,
+    'm'
+  ).test(source);
 }
 
 /**
@@ -263,11 +222,11 @@ export function patchSizingObjC(source, className, fileName = 'Component.mm') {
           error: `${fileName}: marker found but the updateState: override is missing.`,
         };
   }
-  if (!source.includes(`@implementation ${className}Component`)) {
+  if (!hasComponentImplementation(source, className)) {
     return {
       code: source,
       status: 'error',
-      error: `${fileName}: "@implementation ${className}Component" not found - nitrogen changed its output shape, update patch-nitrogen.mjs.`,
+      error: `${fileName}: "@implementation <Module>_${className}Component" not found - nitrogen changed its output shape, update patch-nitrogen.mjs.`,
     };
   }
   // Hard-fail instead of inserting a second one: Objective-C++ accepts a
@@ -416,11 +375,11 @@ export function patchContentChildrenObjC(
           error: `${fileName}: marker found but the mount overrides are missing.`,
         };
   }
-  if (!source.includes(`@implementation ${className}Component`)) {
+  if (!hasComponentImplementation(source, className)) {
     return {
       code: source,
       status: 'error',
-      error: `${fileName}: "@implementation ${className}Component" not found - nitrogen changed its output shape, update patch-nitrogen.mjs.`,
+      error: `${fileName}: "@implementation <Module>_${className}Component" not found - nitrogen changed its output shape, update patch-nitrogen.mjs.`,
     };
   }
   if (!source.includes('[self setContentView:view];')) {
@@ -594,19 +553,20 @@ export function patchScrollShadowHeader(
 }
 
 /**
- * The Hybrid View names `nitro.json` declares under `autolinking` (e.g.
- * `NitroUiBottomSheet`), or `null` when the tree has no `nitro.json` at all. An
- * unreadable file declares nothing, so every listed view then fails.
+ * The Hybrid class names nitrogen generated (e.g. `NitroUiBottomSheet`), from
+ * the `hybrid-classes.json` manifest it writes next to the code, or `null` when
+ * the tree has no manifest at all. An unreadable manifest declares nothing, so
+ * every listed view then fails.
  *
  * @param {string} root
  * @returns {Set<string> | null}
  */
 function declaredHybridViews(root) {
-  const file = join(root, 'nitro.json');
+  const file = join(root, 'nitrogen/generated/hybrid-classes.json');
   if (!existsSync(file)) return null;
   try {
     return new Set(
-      Object.keys(JSON.parse(readFileSync(file, 'utf8')).autolinking ?? {})
+      Object.keys(JSON.parse(readFileSync(file, 'utf8')).classes ?? {})
     );
   } catch {
     return new Set();
@@ -614,8 +574,9 @@ function declaredHybridViews(root) {
 }
 
 /**
- * First match for `fileName` below `dir`, depth first. Generated Kotlin lives
- * under a package folder that only `nitro.json` knows about.
+ * First match for `fileName` below `dir`, depth first. Generated Kotlin and C++
+ * headers live under package and module folders that only `nitro.json` knows
+ * about.
  *
  * @param {string} dir
  * @param {string} fileName
@@ -682,22 +643,19 @@ export function patchGeneratedViews(root = process.cwd(), options = {}) {
     results.push({ file, status: patch.status });
   };
 
-  // 1. Base ViewProps on Android (margelo/nitro#1656), every generated view.
-  const viewsDir = join(root, 'nitrogen/generated/shared/c++/views');
-  if (existsSync(viewsDir)) {
-    for (const file of readdirSync(viewsDir).filter((f) =>
-      f.endsWith('Component.cpp')
-    )) {
-      record(
-        file,
-        applyToFile(join(viewsDir, file), (source, name) =>
-          patchComponentSource(source, name)
-        )
-      );
-    }
-  }
+  const generated = join(root, 'nitrogen/generated');
+  // One component header per platform: Nitro types the props natively on each.
+  const componentHeaders = (className) =>
+    ['apple', 'android'].map((platform) =>
+      findGeneratedFile(
+        join(generated, platform, 'c++/include'),
+        `${className}Component.hpp`
+      ) ?? join(generated, platform, 'c++/include', `${className}Component.hpp`)
+    );
+  const objCComponent = (className) =>
+    join(generated, 'apple/c++/views', `${className}Component.mm`);
 
-  // 2. Intrinsic sizing, only for the configured views.
+  // 1. Intrinsic sizing, only for the configured views.
   const { views, error } = readSizingConfig(options.sizingConfigRoot ?? root);
   if (error != null) {
     console.error(`patch-nitrogen: ${error}`);
@@ -705,21 +663,17 @@ export function patchGeneratedViews(root = process.cwd(), options = {}) {
   }
   for (const [className, policy] of views) {
     const targets = [
-      [
-        join(viewsDir, `${className}Component.hpp`),
+      ...componentHeaders(className).map((header) => [
+        header,
         (source, name) => patchSizingHeader(source, className, policy, name),
-      ],
+      ]),
       [
-        join(
-          root,
-          'nitrogen/generated/ios/c++/views',
-          `${className}Component.mm`
-        ),
+        objCComponent(className),
         (source, name) => patchSizingObjC(source, className, name),
       ],
       [
         findGeneratedFile(
-          join(root, 'nitrogen/generated/android/kotlin'),
+          join(generated, 'android/kotlin'),
           `${className}Manager.kt`
         ),
         (source, name) => patchSizingKotlin(source, className, name),
@@ -737,23 +691,19 @@ export function patchGeneratedViews(root = process.cwd(), options = {}) {
     }
   }
 
-  // 3. Content children. A tree with no `nitro.json` declares no views and is
+  // 2. Content children. A tree with no class manifest declares no views and is
   // not asked for any. In a tree that has one, every listed view must be
   // declared and generated.
-  const declared = declaredHybridViews(options.sizingConfigRoot ?? root);
+  const declared = declaredHybridViews(root);
   for (const className of declared == null ? [] : CONTENT_CHILDREN_VIEWS) {
     if (!declared.has(className.slice('Hybrid'.length))) {
       record(className, {
         status: 'error',
-        error: `CONTENT_CHILDREN_VIEWS lists ${className}, and nitro.json declares no ${className.slice('Hybrid'.length)} - remove it from the list, or declare the view.`,
+        error: `CONTENT_CHILDREN_VIEWS lists ${className}, and nitrogen generated no ${className.slice('Hybrid'.length)} - remove it from the list, or declare the view.`,
       });
       continue;
     }
-    const path = join(
-      root,
-      'nitrogen/generated/ios/c++/views',
-      `${className}Component.mm`
-    );
+    const path = objCComponent(className);
     if (!existsSync(path)) {
       record(className, {
         status: 'error',
@@ -769,29 +719,30 @@ export function patchGeneratedViews(root = process.cwd(), options = {}) {
     );
   }
 
-  // 4. Scroll-corrected shadow node, under the same rule.
+  // 3. Scroll-corrected shadow node, under the same rule.
   for (const className of declared == null ? [] : SCROLL_SHADOW_VIEWS) {
     if (!declared.has(className.slice('Hybrid'.length))) {
       record(className, {
         status: 'error',
-        error: `SCROLL_SHADOW_VIEWS lists ${className}, and nitro.json declares no ${className.slice('Hybrid'.length)} - remove it from the list, or declare the view.`,
+        error: `SCROLL_SHADOW_VIEWS lists ${className}, and nitrogen generated no ${className.slice('Hybrid'.length)} - remove it from the list, or declare the view.`,
       });
       continue;
     }
-    const path = join(viewsDir, `${className}Component.hpp`);
-    if (!existsSync(path)) {
-      record(className, {
-        status: 'error',
-        error: `SCROLL_SHADOW_VIEWS lists ${className}, but ${path} does not exist - is the view generated?`,
-      });
-      continue;
+    for (const path of componentHeaders(className)) {
+      if (!existsSync(path)) {
+        record(className, {
+          status: 'error',
+          error: `SCROLL_SHADOW_VIEWS lists ${className}, but ${path} does not exist - is the view generated?`,
+        });
+        continue;
+      }
+      record(
+        path.slice(path.lastIndexOf('/') + 1),
+        applyToFile(path, (source, name) =>
+          patchScrollShadowHeader(source, className, name)
+        )
+      );
     }
-    record(
-      path.slice(path.lastIndexOf('/') + 1),
-      applyToFile(path, (source, name) =>
-        patchScrollShadowHeader(source, className, name)
-      )
-    );
   }
 
   if (failed) {

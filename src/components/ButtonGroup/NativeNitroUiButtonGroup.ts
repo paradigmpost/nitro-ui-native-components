@@ -1,18 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiButtonGroupConfig } from './NitroUiButtonGroupConfig';
-import type {
-  NitroUiButtonGroupItem,
-  NitroUiButtonGroupMethods,
-  NitroUiButtonGroupSize,
-} from './ButtonGroup.nitro';
+import type { NitroUiButtonGroupItem, NitroUiButtonGroupSize } from './ButtonGroup.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiButtonGroupComponent } from './ButtonGroup.nitro';
 
 type PressHandler = (id: string) => void;
 type CheckedChangeHandler = (
@@ -77,7 +69,7 @@ export interface NitroUiButtonGroupHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiButtonGroupProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   items: NitroUiButtonGroupItem[];
   appearance: string;
   variant: string;
@@ -99,17 +91,11 @@ export interface NativeNitroUiButtonGroupProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiButtonGroup = getHostComponent<
-  NativeNitroUiButtonGroupProps,
-  NitroUiButtonGroupMethods
->(
-  'NitroUiButtonGroup',
-  () => NitroUiButtonGroupConfig
-) as unknown as ComponentType<
+export const NativeNitroUiButtonGroup = NitroUiButtonGroupComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
     NativeNitroUiButtonGroupProps
 >;

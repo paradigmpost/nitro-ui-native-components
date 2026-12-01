@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiSegmentedControlConfig } from './NitroUiSegmentedControlConfig';
-import type {
-  NitroUiSegmentedControlMethods,
-  NitroUiSegmentedControlSize,
-} from './SegmentedControl.nitro';
+import type { NitroUiSegmentedControlSize } from './SegmentedControl.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiSegmentedControlComponent } from './SegmentedControl.nitro';
 
 type ChangeHandler = (index: number, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiSegmentedControlHandle) => void;
@@ -61,7 +54,7 @@ export interface NitroUiSegmentedControlHandle {
  * callback.
  */
 export interface NativeNitroUiSegmentedControlProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   options: string[];
   selectedIndex: number | null;
   defaultSelectedIndex: number;
@@ -77,17 +70,11 @@ export interface NativeNitroUiSegmentedControlProps
 
 /**
  * The host component for the `NitroUiSegmentedControl` Hybrid View. The cast
- * corrects only the props type: `getHostComponent` intersects it with
+ * corrects only the props type: the generated component intersects it with
  * `ViewProps`, which would make `testID`/`accessibilityLabel` optional again and
  * type the callback as a raw function.
  */
-export const NativeNitroUiSegmentedControl = getHostComponent<
-  NativeNitroUiSegmentedControlProps,
-  NitroUiSegmentedControlMethods
->(
-  'NitroUiSegmentedControl',
-  () => NitroUiSegmentedControlConfig
-) as unknown as ComponentType<
+export const NativeNitroUiSegmentedControl = NitroUiSegmentedControlComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
     NativeNitroUiSegmentedControlProps
 >;

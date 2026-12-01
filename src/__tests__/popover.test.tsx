@@ -47,7 +47,7 @@ function walk(node: unknown, visit: (json: Json) => void): void {
 function nodeOf(view: RenderResult): Json {
   const found: Json[] = [];
   walk(view.toJSON(), (json) => {
-    if (json.type === 'NitroUiPopover') found.push(json);
+    if (json.type === 'nitroui.NitroUiPopover') found.push(json);
   });
   expect(found).toHaveLength(1);
   return found[0]!;
@@ -79,8 +79,8 @@ type NativeProps = {
   nuiPerfId: number | null;
   pointerEvents: string;
   style: unknown;
-  onPresentedChange: { f: (presented: boolean, eventCount: number) => void };
-  onDismissed: { f: (ended: boolean) => void };
+  onPresentedChange: (presented: boolean, eventCount: number) => void;
+  onDismissed: (ended: boolean) => void;
 };
 
 let warn: jest.SpiedFunction<typeof console.warn>;
@@ -182,7 +182,7 @@ describe('Popover · the box native measures', () => {
     expect(boxOf(view)).not.toBeNull();
     // Native says it is gone, and the content goes with it.
     await act(async () => {
-      (nodeOf(view).props as unknown as NativeProps).onDismissed.f(true);
+      (nodeOf(view).props as unknown as NativeProps).onDismissed(true);
     });
     expect(boxOf(view)).toBeNull();
   });
@@ -251,7 +251,7 @@ function Parent({ refuse }: { refuse: boolean }) {
 
 /** Play native: the user closed the popover, and this is native event `count`. */
 function nativeDismissal(view: RenderResult, count: number): void {
-  (nodeOf(view).props as unknown as NativeProps).onPresentedChange.f(
+  (nodeOf(view).props as unknown as NativeProps).onPresentedChange(
     false,
     count
   );
@@ -305,7 +305,7 @@ describe('Popover · onDismiss and the content', () => {
     const view = await render(shown(false));
     // React withdrew a popover that was never up: the content goes, the app hears nothing.
     await act(async () => {
-      (nodeOf(view).props as unknown as NativeProps).onDismissed.f(false);
+      (nodeOf(view).props as unknown as NativeProps).onDismissed(false);
     });
     expect(dismissed).not.toHaveBeenCalled();
     expect(boxOf(view)).toBeNull();
@@ -320,7 +320,7 @@ describe('Popover · onDismiss and the content', () => {
     });
     expect(boxOf(view)).not.toBeNull();
     await act(async () => {
-      (nodeOf(view).props as unknown as NativeProps).onDismissed.f(true);
+      (nodeOf(view).props as unknown as NativeProps).onDismissed(true);
     });
     expect(dismissed).toHaveBeenCalledTimes(1);
     expect(boxOf(view)).toBeNull();

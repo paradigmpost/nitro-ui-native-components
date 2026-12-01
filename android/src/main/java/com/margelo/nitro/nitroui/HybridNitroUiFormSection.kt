@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
 import android.graphics.Rect
 import android.os.Looper
 import android.os.Handler
@@ -64,6 +66,8 @@ import kotlin.math.roundToInt
 internal class HybridNitroUiFormSection(
   private val reactContext: ThemedReactContext,
 ) : HybridNitroUiFormSectionSpec(), RecyclableView {
+  companion object : HybridNitroUiFormSectionSpec.Companion
+
   override val view: NitroUiFormSectionView by lazy { NitroUiFormSectionView(reactContext, this) }
 
   private var rawTitle: String? = null
@@ -95,14 +99,14 @@ internal class HybridNitroUiFormSection(
       perfInstanceId = if (raw != null && raw.isFinite()) raw.toInt() else NitroUiPerf.NO_INSTANCE
     }
 
-  override var onMetrics: ((headerHeight: Double, footerHeight: Double, inset: Double, gap: Double) -> Unit)? = null
+  override var onMetrics: Callback<(headerHeight: Double, footerHeight: Double, inset: Double, gap: Double) -> Unit>? = null
 
   /** Always called with `0`: on Android a section's rows are drawn where Yoga laid them out. */
-  override var onPlacement: ((top: Double) -> Unit)? = null
+  override var onPlacement: Callback<(top: Double) -> Unit>? = null
 
   override fun afterUpdate() {
     view.refreshChrome()
-    onPlacement?.invoke(0.0)
+    onPlacement?.callAndForget(0.0)
   }
 
   override fun prepareForRecycle() {
@@ -138,7 +142,7 @@ internal class HybridNitroUiFormSection(
       )
     if (reported == next) return
     reported = next
-    callback(next.header.toDouble(), next.footer.toDouble(), next.inset.toDouble(), next.gap.toDouble())
+    callback.callAndForget(next.header.toDouble(), next.footer.toDouble(), next.inset.toDouble(), next.gap.toDouble())
   }
 
   /**
@@ -942,7 +946,7 @@ internal class NitroUiFormSectionViewManager : ReactViewManager() {
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiFormSection"
+  override fun getName(): String = "nitroui.NitroUiFormSection"
 
   override fun createViewInstance(context: ThemedReactContext): ReactViewGroup {
     val hybridView = HybridNitroUiFormSection(context)
@@ -957,9 +961,7 @@ internal class NitroUiFormSectionViewManager : ReactViewManager() {
     stateWrapper: StateWrapper,
   ): Any? {
     val holder = holder(view) ?: throw Error("Couldn't find view $view in local views table!")
-    holder.hybridView.beforeUpdate()
     HybridNitroUiFormSectionStateUpdater.updateViewProps(holder.hybridView, stateWrapper, holder.lastState)
-    holder.hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }

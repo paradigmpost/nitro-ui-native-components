@@ -16,7 +16,14 @@ import { join, resolve } from 'node:path';
 const repoRoot = resolve(process.cwd());
 const script = join(repoRoot, 'scripts/patch-nitrogen.mjs');
 const fixtures = join(repoRoot, 'scripts/__tests__/fixtures');
-const VIEWS = 'nitrogen/generated/shared/c++/views';
+/** Nitro generates one component header per platform, each typing the props natively. */
+const headersOf = (className) =>
+  ['apple', 'android'].map(
+    (platform) =>
+      `nitrogen/generated/${platform}/c++/include/NitroUi/private/views/${className}Component.hpp`
+  );
+const mmPath = (className) =>
+  `nitrogen/generated/apple/c++/views/${className}Component.mm`;
 
 /**
  * A list the script configures itself, read out of its own source so the
@@ -33,15 +40,14 @@ function configuredViews(name) {
 }
 
 const contentChildrenViews = () => configuredViews('CONTENT_CHILDREN_VIEWS');
+/** The class manifest nitrogen writes; the patch reads which views exist from it. */
+const CLASSES = 'nitrogen/generated/hybrid-classes.json';
 const scrollShadowViews = () => configuredViews('SCROLL_SHADOW_VIEWS');
-
-const viewsDirOf = (className) =>
-  `nitrogen/generated/ios/c++/views/${className}Component.mm`;
 
 /** A generated iOS component view, cut down to what the patch reads. */
 const generated = (className = 'HybridNitroUiBottomSheet') =>
   [
-    `@implementation ${className}Component {`,
+    `@implementation NitroUi_${className}Component {`,
     '}',
     '- (void) updateView {',
     '  [self setContentView:view];',
@@ -51,7 +57,7 @@ const generated = (className = 'HybridNitroUiBottomSheet') =>
   ].join('\n');
 
 /**
- * A generated shared `*Component.hpp`, cut down to what the shadow-node step reads: the
+ * A generated `*Component.hpp`, cut down to what the shadow-node step reads: the
  * aliases it matches on, and the include anchor it inserts beside.
  */
 const generatedHeader = (className) =>
@@ -85,14 +91,20 @@ const generatedHeader = (className) =>
 function withContentViewTree(mm, fn, { declare = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'patch-nitrogen-sheet-'));
   try {
-    mkdirSync(join(root, 'nitrogen/generated/ios/c++/views'), {
+    mkdirSync(join(root, 'nitrogen/generated/apple/c++/views'), {
       recursive: true,
     });
-    mkdirSync(join(root, VIEWS), { recursive: true });
+    for (const platform of ['apple', 'android']) {
+      mkdirSync(
+        join(root, `nitrogen/generated/${platform}/c++/include/NitroUi/private/views`),
+        { recursive: true }
+      );
+    }
     writeFileSync(
-      join(root, 'nitro.json'),
+      join(root, CLASSES),
       JSON.stringify({
-        autolinking: Object.fromEntries(
+        version: 2,
+        classes: Object.fromEntries(
           (declare ? contentChildrenViews() : []).map((className) => [
             className.replace(/^Hybrid/, ''),
             {},
@@ -104,15 +116,14 @@ function withContentViewTree(mm, fn, { declare = true } = {}) {
     if (mm != null) {
       for (const className of contentChildrenViews()) {
         writeFileSync(
-          join(root, viewsDirOf(className)),
+          join(root, mmPath(className)),
           className === 'HybridNitroUiBottomSheet' ? mm : generated(className)
         );
       }
       for (const className of scrollShadowViews()) {
-        writeFileSync(
-          join(root, VIEWS, `${className}Component.hpp`),
-          generatedHeader(className)
-        );
+        for (const header of headersOf(className)) {
+          writeFileSync(join(root, header), generatedHeader(className));
+        }
       }
     }
     return fn(root);
@@ -147,77 +158,6 @@ describe('patch-nitrogen', () => {
     }
   });
 
-  it('adds the compat call to nitrogen output', () => {
-    withFixture('basic', (root) => {
-      const result = runPatch(root);
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('patched HybridNitroUiComponent.cpp');
-
-      const patched = readFileSync(
-        join(root, VIEWS, 'HybridNitroUiComponent.cpp'),
-        'utf8'
-      );
-      expect(patched).toContain('#include "NitroUiPropsCompat.hpp"');
-      expect(patched).toContain(
-        '::nitroui::compat::initializeDynamicProps(*this, sourceProps, rawProps, filterObjectKeys);'
-      );
-      // The generated filterObjectKeys function must survive untouched.
-      expect(patched).toContain('bool HybridNitroUiProps::filterObjectKeys');
-      const calls = patched.match(
-        /::nitroui::compat::initializeDynamicProps\(/g
-      );
-      expect(calls).toHaveLength(1);
-    });
-  });
-
-  it('is idempotent', () => {
-    withFixture('basic', (root) => {
-      expect(runPatch(root).status).toBe(0);
-      const once = readFileSync(
-        join(root, VIEWS, 'HybridNitroUiComponent.cpp'),
-        'utf8'
-      );
-
-      const second = runPatch(root);
-      expect(second.status).toBe(0);
-      expect(second.stdout).toContain(
-        'already-patched HybridNitroUiComponent.cpp'
-      );
-      const twice = readFileSync(
-        join(root, VIEWS, 'HybridNitroUiComponent.cpp'),
-        'utf8'
-      );
-      expect(twice).toBe(once);
-    });
-  });
-
-  it("leaves upstream's own fix alone", () => {
-    withFixture('upstream', (root) => {
-      const file = join(root, VIEWS, 'HybridUpstreamFixedComponent.cpp');
-      const before = readFileSync(file, 'utf8');
-      const result = runPatch(root);
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain(
-        'upstream HybridUpstreamFixedComponent.cpp'
-      );
-      expect(readFileSync(file, 'utf8')).toBe(before);
-    });
-  });
-
-  it('fails loudly when nitrogen changed its output shape', () => {
-    withFixture('changed-shape', (root) => {
-      const result = runPatch(root);
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain('pattern not found');
-      // Nothing may be written in that case.
-      const file = readFileSync(
-        join(root, VIEWS, 'HybridFutureShapeComponent.cpp'),
-        'utf8'
-      );
-      expect(file).not.toContain('NitroUiPropsCompat');
-    });
-  });
-
   // The entry-point check must survive a checkout path that needs URL
   // percent-encoding.
   it.each([
@@ -232,22 +172,26 @@ describe('patch-nitrogen', () => {
       copyFileSync(script, scriptCopy);
 
       const okRoot = join(base, 'ok');
-      cpSync(join(fixtures, 'basic'), okRoot, { recursive: true });
+      cpSync(join(fixtures, 'sizing'), okRoot, { recursive: true });
       const patched = spawnSync(process.execPath, [scriptCopy, okRoot], {
         encoding: 'utf8',
         cwd: repoRoot,
       });
       expect(patched.status).toBe(0);
-      expect(patched.stdout).toContain('patched HybridNitroUiComponent.cpp');
+      expect(patched.stdout).toContain(
+        'patched HybridNitroUiSwitchComponent.hpp'
+      );
 
       const badRoot = join(base, 'changed-shape');
-      cpSync(join(fixtures, 'changed-shape'), badRoot, { recursive: true });
+      cpSync(join(fixtures, 'sizing-changed-shape'), badRoot, {
+        recursive: true,
+      });
       const failed = spawnSync(process.execPath, [scriptCopy, badRoot], {
         encoding: 'utf8',
         cwd: repoRoot,
       });
       expect(failed.status).toBe(1);
-      expect(failed.stderr).toContain('pattern not found');
+      expect(failed.stderr).toContain('nitrogen changed its output shape');
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
@@ -256,7 +200,7 @@ describe('patch-nitrogen', () => {
   it('is a no-op when there are no Hybrid Views', () => {
     const workDir = mkdtempSync(join(tmpdir(), 'patch-nitrogen-'));
     try {
-      mkdirSync(join(workDir, 'nitrogen/generated/shared/c++'), {
+      mkdirSync(join(workDir, 'nitrogen/generated/apple/c++'), {
         recursive: true,
       });
       const result = runPatch(workDir);
@@ -269,20 +213,24 @@ describe('patch-nitrogen', () => {
 });
 
 describe('patch-nitrogen: intrinsic sizing', () => {
-  const HPP = `${VIEWS}/HybridNitroUiSwitchComponent.hpp`;
-  const MM = 'nitrogen/generated/ios/c++/views/HybridNitroUiSwitchComponent.mm';
+  const HEADERS = headersOf('HybridNitroUiSwitch');
+  const [HPP] = HEADERS;
+  const MM = mmPath('HybridNitroUiSwitch');
   const KT =
     'nitrogen/generated/android/kotlin/com/margelo/nitro/nitroui/views/HybridNitroUiSwitchManager.kt';
-  const SIZED = [HPP, MM, KT];
+  const SIZED = [...HEADERS, MM, KT];
   // The same text as SIZING_MARKER in scripts/patch-nitrogen.mjs. Its absence
   // proves a refused patch wrote nothing.
   const MARKER = '// nitro-ui: intrinsic sizing';
 
-  it('repoints the state, shadow node and component descriptor aliases', () => {
+  it.each([
+    ['Apple', 0],
+    ['Android', 1],
+  ])('repoints the state, shadow node and component descriptor aliases (%s)', (_platform, index) => {
     withFixture('sizing', (root) => {
       const result = runPatch(root);
       expect(result.status).toBe(0);
-      const patched = readFileSync(join(root, HPP), 'utf8');
+      const patched = readFileSync(join(root, HEADERS[index]), 'utf8');
       expect(patched).toContain('#include "NitroUiIntrinsic.hpp"');
       expect(patched).toContain(
         'using HybridNitroUiSwitchState = ::margelo::nitro::nitroui::IntrinsicViewState<HybridNitroUiSwitchProps>;'
@@ -344,7 +292,7 @@ describe('patch-nitrogen: intrinsic sizing', () => {
     });
   });
 
-  it('is idempotent on all three files', () => {
+  it('is idempotent on all four files', () => {
     withFixture('sizing', (root) => {
       expect(runPatch(root).status).toBe(0);
       const once = SIZED.map((f) => readFileSync(join(root, f), 'utf8'));
@@ -366,9 +314,11 @@ describe('patch-nitrogen: intrinsic sizing', () => {
       expect(result.stderr).toContain(
         'HybridNitroUiSwitchShadowNode alias not found'
       );
-      expect(readFileSync(join(root, HPP), 'utf8')).not.toContain(
-        'NitroUiIntrinsic'
-      );
+      for (const header of HEADERS) {
+        expect(readFileSync(join(root, header), 'utf8')).not.toContain(
+          'NitroUiIntrinsic'
+        );
+      }
     });
   });
 
@@ -457,56 +407,7 @@ describe('patch-nitrogen: intrinsic sizing', () => {
 });
 
 describe('patch-nitrogen: content children (G14)', () => {
-  const MM =
-    'nitrogen/generated/ios/c++/views/HybridNitroUiBottomSheetComponent.mm';
-  const mmPath = (view) =>
-    `nitrogen/generated/ios/c++/views/${view}Component.mm`;
-  /** A generated iOS component view, cut down to what the patch reads. */
-  const generated = (view = 'HybridNitroUiBottomSheet') =>
-    [
-      `@implementation ${view}Component {`,
-      '}',
-      '- (void) updateView {',
-      '  [self setContentView:view];',
-      '}',
-      '@end',
-      '',
-    ].join('\n');
-
-  /**
-   * A scratch tree that declares every listed view, with `mm` as the BottomSheet's
-   * generated view and a valid one for each of the others.
-   */
-  function withSheetTree(mm, fn, { declare = true } = {}) {
-    const root = mkdtempSync(join(tmpdir(), 'patch-nitrogen-sheet-'));
-    try {
-      mkdirSync(join(root, 'nitrogen/generated/ios/c++/views'), {
-        recursive: true,
-      });
-      const listed = contentChildrenViews();
-      const declared = {};
-      for (const view of listed) {
-        declared[view.replace(/^Hybrid/, '')] = {};
-      }
-      writeFileSync(
-        join(root, 'nitro.json'),
-        JSON.stringify({
-          autolinking: declare ? declared : {},
-        })
-      );
-      for (const view of listed) {
-        const file = join(root, mmPath(view));
-        if (view === 'HybridNitroUiBottomSheet') {
-          if (mm != null) writeFileSync(file, mm);
-        } else {
-          writeFileSync(file, generated(view));
-        }
-      }
-      return fn(root);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  }
+  const MM = mmPath('HybridNitroUiBottomSheet');
 
   it('mounts the children into the content view, inside the @implementation', () => {
     withContentViewTree(generated(), (root) => {
@@ -564,7 +465,7 @@ describe('patch-nitrogen: content children (G14)', () => {
     );
   });
 
-  it('fails for a listed view nitrogen did not generate, or that nitro.json does not declare', () => {
+  it('fails for a listed view nitrogen did not generate, or did not declare', () => {
     withContentViewTree(null, (root) => {
       const result = runPatch(root);
       expect(result.status).toBe(1);
@@ -579,16 +480,16 @@ describe('patch-nitrogen: content children (G14)', () => {
         const result = runPatch(root);
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(
-          'CONTENT_CHILDREN_VIEWS lists HybridNitroUiBottomSheet, and nitro.json declares no NitroUiBottomSheet'
+          'CONTENT_CHILDREN_VIEWS lists HybridNitroUiBottomSheet, and nitrogen generated no NitroUiBottomSheet'
         );
       },
       { declare: false }
     );
   });
 
-  it('asks nothing of a tree with no nitro.json, as the sizing step asks nothing without its config', () => {
+  it('asks nothing of a tree with no class manifest, as the sizing step asks nothing without its config', () => {
     withContentViewTree(generated(), (root) => {
-      rmSync(join(root, 'nitro.json'));
+      rmSync(join(root, CLASSES));
       const result = runPatch(root);
       expect(result.status).toBe(0);
       expect(readFileSync(join(root, MM), 'utf8')).not.toContain(
@@ -626,21 +527,27 @@ describe('patch-nitrogen: content children (G14)', () => {
 });
 
 describe('patch-nitrogen: scroll-corrected shadow node (G24)', () => {
-  const HPP = `${VIEWS}/HybridNitroUiFormComponent.hpp`;
+  const HEADERS = headersOf('HybridNitroUiForm');
+  const [HPP] = HEADERS;
 
-  /** A tree holding one whole copy of the Form's generated shared header. */
+  /** A tree holding the Form's generated header, the same on both platforms. */
   function withFormTree(hpp, fn) {
     return withContentViewTree(generated(), (root) => {
-      if (hpp != null) writeFileSync(join(root, HPP), hpp);
+      if (hpp != null) {
+        for (const header of HEADERS) writeFileSync(join(root, header), hpp);
+      }
       return fn(root);
     });
   }
 
-  it("repoints the shadow node and keeps nitrogen's state", () => {
+  it.each([
+    ['Apple', 0],
+    ['Android', 1],
+  ])("repoints the shadow node and keeps nitrogen's state (%s)", (_platform, index) => {
     withFormTree(null, (root) => {
       const result = runPatch(root);
       expect(result.status).toBe(0);
-      const code = readFileSync(join(root, HPP), 'utf8');
+      const code = readFileSync(join(root, HEADERS[index]), 'utf8');
       expect(code).toContain(
         'using HybridNitroUiFormShadowNode =\n' +
           '      ::margelo::nitro::nitroui::ScrollShadowNode<' +
@@ -728,9 +635,9 @@ describe('patch-nitrogen: scroll-corrected shadow node (G24)', () => {
     );
   });
 
-  it('fails for a listed view nitrogen did not generate, or that nitro.json does not declare', () => {
+  it('fails for a listed view nitrogen did not generate, or did not declare', () => {
     withContentViewTree(generated(), (root) => {
-      rmSync(join(root, HPP));
+      rmSync(join(root, HEADERS[1]));
       const result = runPatch(root);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(
@@ -744,16 +651,16 @@ describe('patch-nitrogen: scroll-corrected shadow node (G24)', () => {
         const result = runPatch(root);
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(
-          'SCROLL_SHADOW_VIEWS lists HybridNitroUiForm, and nitro.json declares no NitroUiForm'
+          'SCROLL_SHADOW_VIEWS lists HybridNitroUiForm, and nitrogen generated no NitroUiForm'
         );
       },
       { declare: false }
     );
   });
 
-  it('asks nothing of a tree with no nitro.json', () => {
+  it('asks nothing of a tree with no class manifest', () => {
     withFormTree(null, (root) => {
-      rmSync(join(root, 'nitro.json'));
+      rmSync(join(root, CLASSES));
       const result = runPatch(root);
       expect(result.status).toBe(0);
       expect(readFileSync(join(root, HPP), 'utf8')).not.toContain(
@@ -762,11 +669,13 @@ describe('patch-nitrogen: scroll-corrected shadow node (G24)', () => {
     });
   });
 
-  it('is applied to the Form the repo generates', () => {
-    const hpp = readFileSync(join(repoRoot, HPP), 'utf8');
-    expect(hpp).toContain('// nitro-ui: scroll-corrected shadow node');
-    expect(hpp).toContain(
-      '::margelo::nitro::nitroui::ScrollShadowNode<HybridNitroUiFormComponentName'
-    );
+  it('is applied to the Form the repo generates, on both platforms', () => {
+    for (const header of HEADERS) {
+      const hpp = readFileSync(join(repoRoot, header), 'utf8');
+      expect(hpp).toContain('// nitro-ui: scroll-corrected shadow node');
+      expect(hpp).toContain(
+        '::margelo::nitro::nitroui::ScrollShadowNode<HybridNitroUiFormComponentName'
+      );
+    }
   });
 });

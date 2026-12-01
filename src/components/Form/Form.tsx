@@ -143,7 +143,7 @@ export interface FormProps extends ViewProps {
   hybridRef?:
     | ((view: {
         readonly keyboardAvoidance: boolean;
-        readonly nuiContentOffsetY: number | null;
+        readonly nuiContentOffsetY: number;
         nuiTestFormReport(): string;
         nuiTestScrollTo(y: number): void;
         nuiTestCommand(command: string): void;

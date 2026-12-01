@@ -1,13 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
-import { NitroUiDialogConfig } from './NitroUiDialogConfig';
-import type { NitroUiDialogAction, NitroUiDialogMethods } from './Dialog.nitro';
+import type { NitroUiDialogAction } from './Dialog.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiDialogComponent } from './Dialog.nitro';
 
 type PresentedChangeHandler = (presented: boolean, eventCount: number) => void;
 type ActionHandler = (id: string) => void;
@@ -54,7 +50,7 @@ export interface NitroUiDialogHandle {
  * in Nitro's `{ f: … }` wrapper. A dialog is not self-sizing, so there are no
  * sizing props.
  */
-export interface NativeNitroUiDialogProps extends HybridViewProps {
+export interface NativeNitroUiDialogProps {
   variant: string;
   presented: boolean;
   mostRecentEventCount: number;
@@ -73,11 +69,8 @@ export interface NativeNitroUiDialogProps extends HybridViewProps {
 
 /**
  * The host component for the `NitroUiDialog` Hybrid View. The cast corrects only
- * the props type, which `getHostComponent` intersects with `ViewProps`.
+ * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiDialog = getHostComponent<
-  NativeNitroUiDialogProps,
-  NitroUiDialogMethods
->('NitroUiDialog', () => NitroUiDialogConfig) as unknown as ComponentType<
+export const NativeNitroUiDialog = NitroUiDialogComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID'> & NativeNitroUiDialogProps
 >;

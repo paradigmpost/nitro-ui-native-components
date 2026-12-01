@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.graphics.Rect
 import android.os.Build
@@ -836,16 +838,18 @@ class HybridNitroUiPopover(
       host.perfInstanceId = next.asSecondOrNull()?.toInt() ?: NitroUiPerf.NO_INSTANCE
     }
 
-  override var onPresentedChange: ((presented: Boolean, eventCount: Double) -> Unit)?
-    get() = model.onPresentedChange
+  override var onPresentedChange: Callback<(presented: Boolean, eventCount: Double) -> Unit>? = null
     set(next) {
-      model.onPresentedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onPresentedChange = nextFunction
     }
 
-  override var onDismissed: ((ended: Boolean) -> Unit)?
-    get() = model.onDismissed
+  override var onDismissed: Callback<(ended: Boolean) -> Unit>? = null
     set(next) {
-      model.onDismissed = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onDismissed = nextFunction
     }
 
   // MARK: - Lifecycle
@@ -936,7 +940,7 @@ class HybridNitroUiPopover(
     mainHandler.post { action() }
   }
 
-  companion object {
+  companion object : HybridNitroUiPopoverSpec.Companion {
     /** Set by the first test report. Until then the per-frame draw watch is never armed. */
     @Volatile
     private var wantedReports = false

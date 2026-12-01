@@ -45,23 +45,22 @@ namespace margelo::nitro::nitroui {
 
   NitroUiSizingStats HybridNitroUiCore::sizingStats() {
     const NitroUiSizingCounters engine = NitroUiSizingEngine::shared().stats();
-    NitroUiSizingStats stats;
-    stats.cachedSizes = static_cast<double>(engine.cachedSizes);
-    stats.environmentEpoch = static_cast<double>(engine.environmentEpoch);
-    stats.measurements = static_cast<double>(engine.measurements);
-    stats.reportsQueued = static_cast<double>(engine.reportsQueued);
-    stats.reportsDropped = static_cast<double>(engine.reportsDropped);
-    stats.correctionsImmediate = static_cast<double>(engine.correctionsImmediate);
-    stats.correctionsBatched = static_cast<double>(engine.correctionsBatched);
-    stats.flushes = static_cast<double>(engine.flushes);
-    stats.changedFlushes = static_cast<double>(engine.changedFlushes);
-    stats.reportsConfirmed = static_cast<double>(engine.reportsConfirmed);
-    stats.lastFlushMs = static_cast<double>(engine.lastFlushNs) / 1000000.0;
-    stats.maxFlushMs = static_cast<double>(engine.maxFlushNs) / 1000000.0;
-    stats.traceDropped = static_cast<double>(engine.traceDropped);
-    stats.ledgerEntries = static_cast<double>(engine.ledgerEntries);
-    stats.registryEntries = static_cast<double>(engine.registryEntries);
-    return stats;
+    return NitroUiSizingStats(
+        /* cachedSizes */ static_cast<double>(engine.cachedSizes),
+        /* environmentEpoch */ static_cast<double>(engine.environmentEpoch),
+        /* measurements */ static_cast<double>(engine.measurements),
+        /* reportsQueued */ static_cast<double>(engine.reportsQueued),
+        /* reportsDropped */ static_cast<double>(engine.reportsDropped),
+        /* reportsConfirmed */ static_cast<double>(engine.reportsConfirmed),
+        /* correctionsImmediate */ static_cast<double>(engine.correctionsImmediate),
+        /* correctionsBatched */ static_cast<double>(engine.correctionsBatched),
+        /* flushes */ static_cast<double>(engine.flushes),
+        /* changedFlushes */ static_cast<double>(engine.changedFlushes),
+        /* lastFlushMs */ static_cast<double>(engine.lastFlushNs) / 1000000.0,
+        /* maxFlushMs */ static_cast<double>(engine.maxFlushNs) / 1000000.0,
+        /* traceDropped */ static_cast<double>(engine.traceDropped),
+        /* ledgerEntries */ static_cast<double>(engine.ledgerEntries),
+        /* registryEntries */ static_cast<double>(engine.registryEntries));
   }
 
   double HybridNitroUiCore::nextSizingId() {
@@ -111,21 +110,20 @@ namespace margelo::nitro::nitroui {
     return events;
   }
 
-  std::shared_ptr<Promise<std::vector<std::string>>> HybridNitroUiCore::unresolvedSystemImageNames(const std::vector<std::string>& names) {
-    std::shared_ptr<Promise<std::vector<std::string>>> promise = Promise<std::vector<std::string>>::create();
+  Promise<std::vector<std::string>> HybridNitroUiCore::unresolvedSystemImageNames(const std::vector<std::string>& names) {
     if (names.empty()) {
-      promise->resolve(std::vector<std::string>{});
-      return promise;
+      return Promise<std::vector<std::string>>::resolved(std::vector<std::string>{});
     }
 #if defined(__APPLE__)
     // UIKit resolves a symbol name on the main thread, so the answer arrives later.
+    auto promise = Promise<std::vector<std::string>>::pending();
     NitroUiUnresolvedSystemImages(
-        names, [promise](std::vector<std::string>&& unresolved) { promise->resolve(std::move(unresolved)); });
+        names, [promise](std::vector<std::string>&& unresolved) { promise.resolve(std::move(unresolved)); });
+    return promise;
 #else
     // No SF Symbols here, so nothing is unresolved and nothing is looked up.
-    promise->resolve(std::vector<std::string>{});
+    return Promise<std::vector<std::string>>::resolved(std::vector<std::string>{});
 #endif
-    return promise;
   }
 
 } // namespace margelo::nitro::nitroui

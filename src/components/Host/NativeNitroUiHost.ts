@@ -1,9 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import { getHostComponent } from 'react-native-nitro-modules';
+import { NitroUiHostComponent } from './Host.nitro';
 
-import type { NitroUiHostMethods, NitroUiHostProps } from './Host.nitro';
-import { NitroUiHostConfig } from './NitroUiHostConfig';
 
 /**
  * The raw host component behind `Host`. Its props are React Native's base
@@ -11,10 +9,4 @@ import { NitroUiHostConfig } from './NitroUiHostConfig';
  *
  * @internal
  */
-export const NativeNitroUiHost = getHostComponent<
-  NitroUiHostProps,
-  NitroUiHostMethods
->(
-  'NitroUiHost',
-  () => NitroUiHostConfig
-) as unknown as ComponentType<ViewProps>;
+export const NativeNitroUiHost = NitroUiHostComponent as unknown as ComponentType<ViewProps>;

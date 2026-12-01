@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import { NitroUiPickerConfig } from './NitroUiPickerConfig';
-import type { NitroUiPickerMethods, NitroUiPickerSize } from './Picker.nitro';
+import type { NitroUiPickerSize } from './Picker.nitro';
+import { NitroUiPickerComponent } from './Picker.nitro';
 
 type ChangeHandler = (index: number, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiPickerHandle) => void;
@@ -52,7 +48,7 @@ export interface NitroUiPickerHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiPickerProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   options: string[];
   selectedIndex: number | null;
   defaultSelectedIndex: number;
@@ -69,13 +65,10 @@ export interface NativeNitroUiPickerProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiPicker = getHostComponent<
-  NativeNitroUiPickerProps,
-  NitroUiPickerMethods
->('NitroUiPicker', () => NitroUiPickerConfig) as unknown as ComponentType<
+export const NativeNitroUiPicker = NitroUiPickerComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiPickerProps
 >;

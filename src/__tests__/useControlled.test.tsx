@@ -6,9 +6,9 @@ import { useControlled } from '../core/useControlled';
 type Change = (value: boolean, eventCount: number) => void;
 
 const nativeChangeOf = (
-  onNativeChange: { f: Change } | null | undefined
+  onNativeChange: Change | null | undefined
 ): Change => {
-  const change = onNativeChange?.f;
+  const change = onNativeChange;
   if (change == null) {
     throw new Error('useControlled must always wire a native callback.');
   }
@@ -102,7 +102,7 @@ describe('useControlled - controlled', () => {
     const hook = renderHook(() =>
       useControlled<boolean>(false, false, onValueChange)
     );
-    expect(hook.result.current.onNativeChange.f).toBeDefined();
+    expect(hook.result.current.onNativeChange).toBeDefined();
     const identity = hook.result.current.onNativeChange;
 
     onValueChange = () => {};

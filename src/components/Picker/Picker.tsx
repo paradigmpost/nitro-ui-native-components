@@ -276,7 +276,7 @@ export function Picker({
       onChange?.({ index, value: safeOptions[index] ?? '' });
     }
   );
-  const forwardNativeChange = controlled.onNativeChange.f;
+  const forwardNativeChange = controlled.onNativeChange;
   const onNativeValueChange = useStableCallback(
     (index: number, eventCount: number) => {
       if (selectedIndex === undefined) {

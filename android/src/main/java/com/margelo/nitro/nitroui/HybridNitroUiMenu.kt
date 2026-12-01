@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Looper
 import android.view.View
@@ -625,7 +627,7 @@ class HybridNitroUiMenu(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiMenuSpec.Companion {
     /** Must match the name in the generated C++ and in the generated manager's `getName()`. */
     private const val SIZING_COMPONENT_NAME = "NitroUiMenu"
 
@@ -825,28 +827,31 @@ class HybridNitroUiMenu(
         if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onSelect: ((id: String) -> Unit)?
-    get() = model.onSelect
+  override var onSelect: Callback<(id: String) -> Unit>? = null
     set(next) {
-      model.onSelect = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSelect = nextFunction
     }
 
-  override var onOpen: (() -> Unit)?
-    get() = model.onOpen
+  override var onOpen: Callback<() -> Unit>? = null
     set(next) {
-      model.onOpen = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onOpen = nextFunction
     }
 
-  override var onClose: (() -> Unit)?
-    get() = model.onClose
+  override var onClose: Callback<() -> Unit>? = null
     set(next) {
-      model.onClose = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onClose = nextFunction
     }
 
-  override var primaryAction: (() -> Unit)?
-    get() = model.primaryAction
+  override var primaryAction: Callback<() -> Unit>? = null
     set(next) {
-      model.primaryAction = next
+      field = next
+      model.primaryAction = next?.asFunction()
     }
 
   // MARK: - Lifecycle

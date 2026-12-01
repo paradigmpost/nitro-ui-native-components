@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import type {
-  NitroUiCheckboxMethods,
-  NitroUiCheckboxSize,
-} from './Checkbox.nitro';
-import { NitroUiCheckboxConfig } from './NitroUiCheckboxConfig';
+import type { NitroUiCheckboxSize } from './Checkbox.nitro';
+import { NitroUiCheckboxComponent } from './Checkbox.nitro';
 
 type CheckedChangeHandler = (checked: boolean, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiCheckboxHandle) => void;
@@ -55,7 +48,7 @@ export interface NitroUiCheckboxHandle {
  * into `null` and always sends the callback.
  */
 export interface NativeNitroUiCheckboxProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   checked: boolean | null;
   defaultChecked: boolean | null;
   indeterminate: boolean | null;
@@ -73,13 +66,10 @@ export interface NativeNitroUiCheckboxProps
 
 /**
  * The host component for the `NitroUiCheckbox` Hybrid View. The cast corrects
- * only the props type: `getHostComponent` intersects it with `ViewProps`, which
+ * only the props type: the generated component intersects it with `ViewProps`, which
  * would make `testID`/`accessibilityLabel` optional again and type the callback
  * as a raw function.
  */
-export const NativeNitroUiCheckbox = getHostComponent<
-  NativeNitroUiCheckboxProps,
-  NitroUiCheckboxMethods
->('NitroUiCheckbox', () => NitroUiCheckboxConfig) as unknown as ComponentType<
+export const NativeNitroUiCheckbox = NitroUiCheckboxComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiCheckboxProps
 >;

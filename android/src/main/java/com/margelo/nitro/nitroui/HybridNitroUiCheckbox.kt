@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -345,7 +347,7 @@ class HybridNitroUiCheckbox(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiCheckboxSpec.Companion {
     /** Must match `getName()` in the generated manager. */
     private const val SIZING_COMPONENT_NAME = "NitroUiCheckbox"
 
@@ -524,10 +526,11 @@ class HybridNitroUiCheckbox(
         if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onCheckedChange: ((Boolean, Double) -> Unit)?
-    get() = model.onCheckedChange
+  override var onCheckedChange: Callback<(Boolean, Double) -> Unit>? = null
     set(next) {
-      model.onCheckedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onCheckedChange = nextFunction
     }
 
   // MARK: - Lifecycle

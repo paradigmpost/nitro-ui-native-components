@@ -1,13 +1,8 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
-import { NitroUiPopoverConfig } from './NitroUiPopoverConfig';
-import type { NitroUiPopoverMethods } from './Popover.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiPopoverComponent } from './Popover.nitro';
 
 type PresentedChangeHandler = (presented: boolean, eventCount: number) => void;
 type DismissedHandler = (ended: boolean) => void;
@@ -45,7 +40,7 @@ export interface NitroUiPopoverHandle {
  * in Nitro's `{ f: … }` wrapper. A popover is not self-sizing, so there are no
  * sizing props: its box comes from the content Yoga has already laid out.
  */
-export interface NativeNitroUiPopoverProps extends HybridViewProps {
+export interface NativeNitroUiPopoverProps {
   presented: boolean;
   mostRecentEventCount: number;
   maxWidth: number;
@@ -58,11 +53,8 @@ export interface NativeNitroUiPopoverProps extends HybridViewProps {
 
 /**
  * The host component for the `NitroUiPopover` Hybrid View. The cast corrects only
- * the props type, which `getHostComponent` intersects with `ViewProps`.
+ * the props type, which the generated component intersects with `ViewProps`.
  */
-export const NativeNitroUiPopover = getHostComponent<
-  NativeNitroUiPopoverProps,
-  NitroUiPopoverMethods
->('NitroUiPopover', () => NitroUiPopoverConfig) as unknown as ComponentType<
+export const NativeNitroUiPopover = NitroUiPopoverComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID'> & NativeNitroUiPopoverProps
 >;

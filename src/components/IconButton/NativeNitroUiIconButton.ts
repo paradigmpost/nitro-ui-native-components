@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiIconButtonConfig } from './NitroUiIconButtonConfig';
-import type {
-  NitroUiIconButtonMethods,
-  NitroUiIconButtonSize,
-} from './IconButton.nitro';
+import type { NitroUiIconButtonSize } from './IconButton.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiIconButtonComponent } from './IconButton.nitro';
 
 type PressHandler = () => void;
 type CheckedChangeHandler = (checked: boolean, eventCount: number) => void;
@@ -60,7 +53,7 @@ export interface NitroUiIconButtonHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiIconButtonProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   accessibilityLabel: string;
   systemImage: string | null;
   androidIcon: string | null;
@@ -81,17 +74,11 @@ export interface NativeNitroUiIconButtonProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * (the control's only name) optional again.
  */
-export const NativeNitroUiIconButton = getHostComponent<
-  NativeNitroUiIconButtonProps,
-  NitroUiIconButtonMethods
->(
-  'NitroUiIconButton',
-  () => NitroUiIconButtonConfig
-) as unknown as ComponentType<
+export const NativeNitroUiIconButton = NitroUiIconButtonComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
     NativeNitroUiIconButtonProps
 >;

@@ -1,13 +1,12 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 import type { NitroUiMenuRow } from '../Menu/Menu.nitro';
 
 /**
- * Native props of the `NitroUiContextMenu` Hybrid View.
+ * The Hybrid View React renders as `NitroUiContextMenu`.
+ *
+ * @internal Not semver surface: exported for this repo's example, tests and
+ * benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional except the callbacks: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184), and Nitro only unwraps a callback
@@ -20,7 +19,15 @@ import type { NitroUiMenuRow } from '../Menu/Menu.nitro';
  * Nitro does not order props inside a batch, so setters store raw values and
  * `afterUpdate()` applies them together.
  */
-export interface NitroUiContextMenuProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiContextMenu' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiContextMenu' },
+})
+export declare class NitroUiContextMenu extends HybridView {
   /**
    * Menu's flattened rows, in render order. `[]` means no menu: a long press
    * does nothing and the children keep the gesture.
@@ -62,9 +69,6 @@ export interface NitroUiContextMenuProps extends HybridViewProps {
    * being dropped.
    */
   onClose?: () => void;
-}
-
-export interface NitroUiContextMenuMethods extends HybridViewMethods {
   /**
    * Test-only: pick the row `id` through the path a row press takes, including
    * the close that follows on an open menu. Refused while the control or the row
@@ -144,13 +148,4 @@ export interface NitroUiContextMenuMethods extends HybridViewMethods {
   nuiTestMenuPixelReport(): string;
 }
 
-/**
- * The Hybrid View React renders as `NitroUiContextMenu`.
- *
- * @internal Not semver surface: exported for this repo's example, tests and
- * benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiContextMenu = HybridView<
-  NitroUiContextMenuProps,
-  NitroUiContextMenuMethods
->;
+export * from '#nitro/NitroUiContextMenu';

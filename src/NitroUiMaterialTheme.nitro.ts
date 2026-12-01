@@ -1,12 +1,16 @@
-import type { HybridObject } from 'react-native-nitro-modules';
+import { Android, type HybridObject } from 'react-native-nitro-modules';
 
 /**
  * The Android Material theme every control is drawn with. Android only; app code
  * sets it through `setMaterialTheme`, never directly.
  */
-export interface NitroUiMaterialTheme extends HybridObject<{
-  android: 'kotlin';
-}> {
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiMaterialTheme' },
+})
+export declare class NitroUiMaterialTheme extends HybridObject {
+  constructor();
+
   /**
    * `true` for Material 3 Expressive (the default), `false` for the baseline
    * Material 3 theme. Process-wide; a change recomposes the controls already on
@@ -21,3 +25,5 @@ export interface NitroUiMaterialTheme extends HybridObject<{
    */
   composedReport(): string;
 }
+
+export * from '#nitro/NitroUiMaterialTheme';

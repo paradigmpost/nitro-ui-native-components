@@ -1,10 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
  * One item of the group, as the native side sees it.
@@ -40,7 +34,21 @@ export interface NitroUiButtonGroupItem {
 }
 
 /**
- * Native props of the `NitroUiButtonGroup` Hybrid View.
+ * A size in platform units (iOS points / Android density-independent pixels).
+ * Per-component because nitrogen generates one struct per name.
+ *
+ * @internal Only reachable through a Hybrid View, which is not public.
+ */
+export interface NitroUiButtonGroupSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The Hybrid View React renders as `NitroUiButtonGroup`.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional except the callbacks: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184). The wrapper always sends every
@@ -54,8 +62,15 @@ export interface NitroUiButtonGroupItem {
  * `controlledIds` and `defaultCheckedIds` are stored raw and reconciled together
  * in `afterUpdate()`.
  */
-export interface NitroUiButtonGroupProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiButtonGroup' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiButtonGroup' },
+})
+export declare class NitroUiButtonGroup extends HybridView {
   /** The items, in render order. `[]` draws an empty row. */
   items: NitroUiButtonGroupItem[];
   /**
@@ -128,9 +143,26 @@ export interface NitroUiButtonGroupProps
    * event count.
    */
   onCheckedChange?: (id: string, checked: boolean, eventCount: number) => void;
-}
-
-export interface NitroUiButtonGroupMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread. The width is the box's; the
@@ -207,24 +239,4 @@ export interface NitroUiButtonGroupMethods extends HybridViewMethods {
   nuiTestStateReport(): string;
 }
 
-/**
- * A size in platform units (iOS points / Android density-independent pixels).
- * Per-component because nitrogen generates one struct per name.
- *
- * @internal Only reachable through a Hybrid View, which is not public.
- */
-export interface NitroUiButtonGroupSize {
-  width: number;
-  height: number;
-}
-
-/**
- * The Hybrid View React renders as `NitroUiButtonGroup`.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiButtonGroup = HybridView<
-  NitroUiButtonGroupProps,
-  NitroUiButtonGroupMethods
->;
+export * from '#nitro/NitroUiButtonGroup';

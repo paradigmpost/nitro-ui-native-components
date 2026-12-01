@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -762,7 +764,7 @@ class HybridNitroUiIconButton(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiIconButtonSpec.Companion {
     /** Must match `getName()` in the generated manager. */
     private const val SIZING_COMPONENT_NAME = "NitroUiIconButton"
 
@@ -973,16 +975,18 @@ class HybridNitroUiIconButton(
         if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onPress: (() -> Unit)?
-    get() = model.onPress
+  override var onPress: Callback<() -> Unit>? = null
     set(next) {
-      model.onPress = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onPress = nextFunction
     }
 
-  override var onCheckedChange: ((Boolean, Double) -> Unit)?
-    get() = model.onCheckedChange
+  override var onCheckedChange: Callback<(Boolean, Double) -> Unit>? = null
     set(next) {
-      model.onCheckedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onCheckedChange = nextFunction
     }
 
   // MARK: - Lifecycle

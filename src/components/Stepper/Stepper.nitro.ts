@@ -1,13 +1,21 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
- * Native props of the `NitroUiStepper` Hybrid View.
+ * A size in platform units (iOS points / Android density-independent pixels).
+ * Per-component because nitrogen generates one struct per name.
+ *
+ * @internal Only reachable through a Hybrid View, which is not public.
+ */
+export interface NitroUiStepperSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The Hybrid View React renders as `NitroUiStepper`.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional except the callback: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184), and Nitro only unwraps a callback
@@ -17,8 +25,15 @@ import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
  * emits `(value, eventCount)`, and accepts a `value` write only once it has seen
  * that many of its own events.
  */
-export interface NitroUiStepperProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiStepper' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiStepper' },
+})
+export declare class NitroUiStepper extends HybridView {
   /** Controlled value, or `null` for an uncontrolled Stepper. */
   value: number | null;
   /** Initial value of an uncontrolled Stepper; ignored while `value` is set. */
@@ -43,9 +58,26 @@ export interface NitroUiStepperProps
   nuiPerfId: number | null;
   /** Once per step, with the value native now displays. */
   onValueChange?: (value: number, eventCount: number) => void;
-}
-
-export interface NitroUiStepperMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread.
@@ -126,24 +158,4 @@ export interface NitroUiStepperMethods extends HybridViewMethods {
   nuiTestStateReport(): string;
 }
 
-/**
- * A size in platform units (iOS points / Android density-independent pixels).
- * Per-component because nitrogen generates one struct per name.
- *
- * @internal Only reachable through a Hybrid View, which is not public.
- */
-export interface NitroUiStepperSize {
-  width: number;
-  height: number;
-}
-
-/**
- * The Hybrid View React renders as `NitroUiStepper`.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiStepper = HybridView<
-  NitroUiStepperProps,
-  NitroUiStepperMethods
->;
+export * from '#nitro/NitroUiStepper';

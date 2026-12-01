@@ -55,9 +55,9 @@ function Parent({ refuse }: { refuse: boolean }) {
 /** Play native: the user closed the dialog, and this is native event `count`. */
 function nativeDismissal(view: RenderResult, count: number): void {
   const props = view.getByTestId('dialog').props as unknown as {
-    onPresentedChange: { f: (presented: boolean, eventCount: number) => void };
+    onPresentedChange: (presented: boolean, eventCount: number) => void;
   };
-  props.onPresentedChange.f(false, count);
+  props.onPresentedChange(false, count);
 }
 
 describe('Dialog · refused-dismissal warning (D33)', () => {

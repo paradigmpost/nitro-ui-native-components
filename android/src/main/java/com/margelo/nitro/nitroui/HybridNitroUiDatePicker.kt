@@ -2,6 +2,8 @@
 
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.graphics.Typeface
 import android.os.Handler
@@ -1531,7 +1533,7 @@ class HybridNitroUiDatePicker(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiDatePickerSpec.Companion {
     /** Must match the name in the generated C++ and in the generated manager's `getName()`. */
     private const val SIZING_COMPONENT_NAME = "NitroUiDatePicker"
 
@@ -1723,10 +1725,11 @@ class HybridNitroUiDatePicker(
       host.sizingInstanceId = if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onValueChange: ((Double, Double) -> Unit)?
-    get() = model.onChange
+  override var onValueChange: Callback<(Double, Double) -> Unit>? = null
     set(next) {
-      model.onChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onChange = nextFunction
     }
 
   // MARK: - Lifecycle

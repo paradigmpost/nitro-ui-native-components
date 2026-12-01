@@ -1,8 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
  * One detent of a sheet, flattened from the public `BottomSheetDetent` union:
@@ -19,7 +15,10 @@ export interface NitroUiSheetDetent {
 }
 
 /**
- * Native props of the `NitroUiBottomSheet` Hybrid View.
+ * The Hybrid View React renders as `NitroUiBottomSheet`.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional except the callbacks: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184). The wrapper always sends every prop.
@@ -31,7 +30,15 @@ export interface NitroUiSheetDetent {
  * Nitro does not order props inside a batch, so setters store raw values and
  * the presentation is reconciled once, in `afterUpdate()`.
  */
-export interface NitroUiBottomSheetProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiBottomSheet' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiBottomSheet' },
+})
+export declare class NitroUiBottomSheet extends HybridView {
   /** The JS copy of `isPresented`: what React asked for. */
   presented: boolean;
   /**
@@ -87,9 +94,6 @@ export interface NitroUiBottomSheetProps extends HybridViewProps {
    * sheet without `fit` the height. Called when it changes.
    */
   onContentBox?: (width: number, height: number) => void;
-}
-
-export interface NitroUiBottomSheetMethods extends HybridViewMethods {
   /**
    * Test-only: what this sheet is showing, as one `;`-separated line of
    * `key=value` pairs. Reads a snapshot, so it never waits for the UI thread.
@@ -121,13 +125,4 @@ export interface NitroUiBottomSheetMethods extends HybridViewMethods {
   nuiTestRefuseNextPresent(): void;
 }
 
-/**
- * The Hybrid View React renders as `NitroUiBottomSheet`.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiBottomSheet = HybridView<
-  NitroUiBottomSheetProps,
-  NitroUiBottomSheetMethods
->;
+export * from '#nitro/NitroUiBottomSheet';

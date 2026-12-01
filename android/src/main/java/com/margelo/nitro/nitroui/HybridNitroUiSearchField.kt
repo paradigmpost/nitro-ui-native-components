@@ -2,6 +2,8 @@
 
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -376,7 +378,7 @@ class HybridNitroUiSearchField(
     applySearchPresets()
   }
 
-  companion object {
+  companion object : HybridNitroUiSearchFieldSpec.Companion {
     // Must match the component name in the generated view manager.
     private const val SIZING_COMPONENT_NAME = "NitroUiSearchField"
 
@@ -553,22 +555,25 @@ class HybridNitroUiSearchField(
       host.sizingInstanceId = if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onValueChange: ((String, Double) -> Unit)?
-    get() = model.onChange
+  override var onValueChange: Callback<(String, Double) -> Unit>? = null
     set(next) {
-      model.onChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onChange = nextFunction
     }
 
-  override var onFocusChange: ((Boolean) -> Unit)?
-    get() = model.onFocusChange
+  override var onFocusChange: Callback<(Boolean) -> Unit>? = null
     set(next) {
-      model.onFocusChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onFocusChange = nextFunction
     }
 
-  override var onSubmitEditing: ((String) -> Unit)?
-    get() = model.onSubmit
+  override var onSubmitEditing: Callback<(String) -> Unit>? = null
     set(next) {
-      model.onSubmit = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSubmit = nextFunction
     }
 
   // MARK: - Lifecycle

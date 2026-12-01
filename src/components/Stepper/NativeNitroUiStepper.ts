@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import type {
-  NitroUiStepperMethods,
-  NitroUiStepperSize,
-} from './Stepper.nitro';
-import { NitroUiStepperConfig } from './NitroUiStepperConfig';
+import type { NitroUiStepperSize } from './Stepper.nitro';
+import { NitroUiStepperComponent } from './Stepper.nitro';
 
 type ChangeHandler = (value: number, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiStepperHandle) => void;
@@ -55,7 +48,7 @@ export interface NitroUiStepperHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiStepperProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   value: number | null;
   defaultValue: number | null;
   mostRecentEventCount: number;
@@ -71,13 +64,10 @@ export interface NativeNitroUiStepperProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiStepper = getHostComponent<
-  NativeNitroUiStepperProps,
-  NitroUiStepperMethods
->('NitroUiStepper', () => NitroUiStepperConfig) as unknown as ComponentType<
+export const NativeNitroUiStepper = NitroUiStepperComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiStepperProps
 >;

@@ -7,7 +7,11 @@
 #include "core/NitroUiSizing.hpp"
 
 #include <NitroModules/Null.hpp>
-#include <NitroModules/RawPropsCompat.hpp>
+#ifdef ANDROID
+#include <fbjni/fbjni.h>
+#else
+#include <NitroModules/SwiftConverter+String.hpp>
+#endif
 
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
@@ -84,13 +88,6 @@ namespace margelo::nitro::nitroui {
 
   namespace detail {
 
-    /// A key of "" is a real configuration (the Switch's is), so the answer for
-    /// "prop not provided" must be a stable object, not a dangling temporary.
-    inline const std::string& noSizingKey() {
-      static const std::string key{};
-      return key;
-    }
-
     /**
      * `nuiSizingId` out of whatever type nitrogen generated for it (`number`,
      * `number | null`, `number | undefined`), without assuming the variant order.
@@ -117,20 +114,29 @@ namespace margelo::nitro::nitroui {
       return value.has_value() ? sizingIdOf(*value) : NitroUiSizing::NO_INSTANCE;
     }
 
-    inline const std::string& sizingKeyOf(const std::string& value) {
+    /**
+     * `nuiSizingKey`, which is a `string` prop. Nitro keeps a string prop in the
+     * platform's own type: a `swift::String` on Apple, a Java string on Android.
+     */
+    inline std::string sizingKeyOf(const std::string& value) {
       return value;
     }
 
-    template <typename... TArgs>
-    inline const std::string& sizingKeyOf(const std::variant<TArgs...>& value) {
-      const std::string* key = std::get_if<std::string>(&value);
-      return key != nullptr ? *key : noSizingKey();
+#ifdef ANDROID
+    // Layout runs on React Native's JS or background thread. Both are attached to the
+    // JVM, and `ThreadScope` attaches any thread that is not.
+    inline std::string sizingKeyOf(const jni::global_ref<jni::JString>& value) {
+      if (value == nullptr) {
+        return std::string{};
+      }
+      jni::ThreadScope scope;
+      return value->toStdString();
     }
-
-    template <typename TValue>
-    inline const std::string& sizingKeyOf(const std::optional<TValue>& value) {
-      return value.has_value() ? sizingKeyOf(*value) : noSizingKey();
+#else
+    inline std::string sizingKeyOf(const swift::String& value) {
+      return nitro::SwiftConverter<std::string>::fromSwift(value);
     }
+#endif
 
   } // namespace detail
 
@@ -140,8 +146,8 @@ namespace margelo::nitro::nitroui {
    * A `ConcreteViewShadowNode` that asks the sizing engine how big its hosted
    * control is, instead of being a 0x0 Yoga leaf.
    *
-   * `Name` is nitrogen's `HybridXComponentName` char array, so the cache key and
-   * the Fabric component name are the same string by construction.
+   * `Name` is nitrogen's `HybridXComponentName` char array (`nitroui.NitroUiSwitch`).
+   * The cache key is its spec name, the name native code reports sizes under.
    */
   template <const char* Name, typename TProps>
   class IntrinsicShadowNode final: public react::ConcreteViewShadowNode<Name, TProps, react::ViewEventEmitter, IntrinsicViewState<TProps>> {
@@ -153,7 +159,7 @@ namespace margelo::nitro::nitroui {
     using ConcreteProps = TProps;
 
     /// The descriptor registers the sizing binding under this name.
-    static constexpr const char* SizingComponentName = Name;
+    static inline const char* const SizingComponentName = NitroUiSizingEngine::specNameOf(Name);
 
     static react::ShadowNodeTraits BaseTraits() {
       auto traits = Base::BaseTraits();
@@ -170,7 +176,7 @@ namespace margelo::nitro::nitroui {
     // main from a layout pass running under the commit lock deadlocks.
     Size measureContent(const LayoutContext& /* layoutContext */, const LayoutConstraints& layoutConstraints) const override {
       const auto& props = this->getConcreteProps();
-      NitroUiMeasuredSize measured = NitroUiSizingEngine::shared().measure(Name,
+      NitroUiMeasuredSize measured = NitroUiSizingEngine::shared().measure(SizingComponentName,
                                                                            detail::sizingIdOf(props.nuiSizingId.get()),
                                                                            detail::sizingKeyOf(props.nuiSizingKey.get()),
                                                                            this->getStateData().measured);
@@ -213,7 +219,7 @@ namespace margelo::nitro::nitroui {
       }
       const int64_t instanceId = detail::sizingIdOf(incoming->nuiSizingId.get());
       const bool newConfiguration = instanceId != detail::sizingIdOf(previous->nuiSizingId.get()) ||
-          detail::sizingKeyOf(incoming->nuiSizingKey.get()) != detail::sizingKeyOf(previous->nuiSizingKey.get());
+          !incoming->nuiSizingKey.hasSameValue(previous->nuiSizingKey);
       return newConfiguration || NitroUiSizingEngine::shared().requiresFreshMeasure(instanceId);
     }
   };
@@ -303,7 +309,7 @@ namespace margelo::nitro::nitroui {
 
    public:
     explicit IntrinsicComponentDescriptor(const react::ComponentDescriptorParameters& parameters):
-      Base(parameters, nitro::RawPropsCompat::makePropsParser()) {
+      Base(parameters) {
       NitroUiSizingEngine::shared().registerComponent(TShadowNode::SizingComponentName,
                                                       NitroUiComponentBinding{
                                                           NitroUiSizingEngine::componentHash(TShadowNode::SizingComponentName),

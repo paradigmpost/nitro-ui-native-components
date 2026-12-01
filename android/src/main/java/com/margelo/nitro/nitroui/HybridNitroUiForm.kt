@@ -1,5 +1,8 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
 import android.graphics.Rect
 import android.os.Looper
 import android.os.Handler
@@ -30,6 +33,8 @@ import com.margelo.nitro.nitroui.views.HybridNitroUiFormStateUpdater
 internal class HybridNitroUiForm(
   private val reactContext: ThemedReactContext,
 ) : HybridNitroUiFormSpec(), RecyclableView {
+  companion object : HybridNitroUiFormSpec.Companion
+
   override val view: NitroUiFormView by lazy { NitroUiFormView(reactContext, this) }
 
   private var avoidsKeyboard = true
@@ -45,24 +50,25 @@ internal class HybridNitroUiForm(
    * Ignored: React Native's `ScrollView` shadow node already applies the scroll offset, and
    * applying it here as well would subtract it twice.
    */
-  override var nuiContentOffsetY: Variant_NullType_Double
-    get() = Variant_NullType_Double.First(NullType.NULL)
+  override var nuiContentOffsetY: Double
+    get() = 0.0
     set(@Suppress("UNUSED_PARAMETER") value) {
       // Deliberately dropped.
     }
 
   /** Never called on Android: the scroll view above already reports its own offset. */
-  override var onContentOffset: ((y: Double) -> Unit)? = null
+  override var onContentOffset: Callback<(y: Double) -> Unit>? = null
 
   /**
    * The `ime` inset the window did not consume by resizing, in dp, reported on change. The
    * scroll view is React Native's, so JavaScript grows the scroll content by this amount.
    */
-  override var onImeInset: ((inset: Double) -> Unit)?
-    get() = imeInsetCallback
+  override var onImeInset: Callback<(inset: Double) -> Unit>? = null
     set(value) {
-      imeInsetCallback = value
-      if (value != null) view.watchImeInset()
+      field = value
+      val valueFunction = value?.asFunction()
+      imeInsetCallback = valueFunction
+      if (valueFunction != null) view.watchImeInset()
     }
 
 
@@ -84,7 +90,7 @@ internal class HybridNitroUiForm(
       perfInstanceId = if (raw != null && raw.isFinite()) raw.toInt() else NitroUiPerf.NO_INSTANCE
     }
 
-  override var onContentBox: ((width: Double) -> Unit)? = null
+  override var onContentBox: Callback<(width: Double) -> Unit>? = null
 
   override fun afterUpdate() {
     view.paint()
@@ -124,7 +130,7 @@ internal class HybridNitroUiForm(
     val dp = widthPx / view.resources.displayMetrics.density
     if (reportedWidthDp >= 0f && Math.abs(dp - reportedWidthDp) < 0.25f) return
     reportedWidthDp = dp
-    onContentBox?.invoke(dp.toDouble())
+    onContentBox?.callAndForget(dp.toDouble())
   }
 
   /** The rows under this Form, read by walking the view tree. */
@@ -542,7 +548,7 @@ internal class NitroUiFormViewManager : ReactViewManager() {
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiForm"
+  override fun getName(): String = "nitroui.NitroUiForm"
 
   override fun createViewInstance(context: ThemedReactContext): ReactViewGroup {
     val hybridView = HybridNitroUiForm(context)
@@ -557,9 +563,7 @@ internal class NitroUiFormViewManager : ReactViewManager() {
     stateWrapper: StateWrapper,
   ): Any? {
     val holder = holder(view) ?: throw Error("Couldn't find view $view in local views table!")
-    holder.hybridView.beforeUpdate()
     HybridNitroUiFormStateUpdater.updateViewProps(holder.hybridView, stateWrapper, holder.lastState)
-    holder.hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }

@@ -1,19 +1,33 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
- * Native props of the `NitroUiSwitch` Hybrid View.
+ * A size in platform units (iOS points / Android density-independent pixels).
+ *
+ * @internal Only reachable through a Hybrid View, which is not public.
+ */
+export interface NitroUiSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The Hybrid View behind the `Switch` wrapper.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional: a removed prop arrives as `null`, which crashes an
  * optional one (nitro#1184). The wrapper always sends every prop.
  */
-export interface NitroUiSwitchProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiSwitch' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiSwitch' },
+})
+export declare class NitroUiSwitch extends HybridView {
   /** Controlled value, or `null` for an uncontrolled Switch. */
   value: boolean | null;
   /** Initial value of an uncontrolled Switch; ignored while `value` is set. */
@@ -41,9 +55,26 @@ export interface NitroUiSwitchProps
    * The wrapper always sends a callback.
    */
   onValueChange?: (value: boolean, eventCount: number) => void;
-}
-
-export interface NitroUiSwitchMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread.
@@ -69,23 +100,4 @@ export interface NitroUiSwitchMethods extends HybridViewMethods {
   nuiTestLifetimeReport(): string;
 }
 
-/**
- * A size in platform units (iOS points / Android density-independent pixels).
- *
- * @internal Only reachable through a Hybrid View, which is not public.
- */
-export interface NitroUiSize {
-  width: number;
-  height: number;
-}
-
-/**
- * The Hybrid View behind the `Switch` wrapper.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiSwitch = HybridView<
-  NitroUiSwitchProps,
-  NitroUiSwitchMethods
->;
+export * from '#nitro/NitroUiSwitch';

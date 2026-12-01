@@ -1,16 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-/**
- * The Host has no native props of its own. `style`, layout and `testID` are
- * React Native's base view props.
- */
-export interface NitroUiHostProps extends HybridViewProps {}
-
-export interface NitroUiHostMethods extends HybridViewMethods {}
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
  * The Hybrid View behind the `Host` wrapper.
@@ -18,5 +6,19 @@ export interface NitroUiHostMethods extends HybridViewMethods {}
  * Only Android instantiates it: `Host` renders a plain view on iOS, where the
  * native class is a no-op that exists because a Hybrid View needs an
  * implementation on both platforms. Apps render `Host`, not this type.
+ *
+ * The Host has no native props of its own. `style`, layout and `testID` are
+ * React Native's base view props.
  */
-export type NitroUiHost = HybridView<NitroUiHostProps, NitroUiHostMethods>;
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiHost' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiHost' },
+})
+export declare class NitroUiHost extends HybridView {
+}
+
+export * from '#nitro/NitroUiHost';

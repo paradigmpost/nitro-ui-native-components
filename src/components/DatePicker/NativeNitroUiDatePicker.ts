@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiDatePickerConfig } from './NitroUiDatePickerConfig';
-import type {
-  NitroUiDatePickerMethods,
-  NitroUiDatePickerSize,
-} from './DatePicker.nitro';
+import type { NitroUiDatePickerSize } from './DatePicker.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiDatePickerComponent } from './DatePicker.nitro';
 
 type ChangeHandler = (millis: number, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiDatePickerHandle) => void;
@@ -66,7 +59,7 @@ export interface NitroUiDatePickerHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiDatePickerProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   valueMillis: number | null;
   defaultValueMillis: number;
   mostRecentEventCount: number;
@@ -84,17 +77,11 @@ export interface NativeNitroUiDatePickerProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiDatePicker = getHostComponent<
-  NativeNitroUiDatePickerProps,
-  NitroUiDatePickerMethods
->(
-  'NitroUiDatePicker',
-  () => NitroUiDatePickerConfig
-) as unknown as ComponentType<
+export const NativeNitroUiDatePicker = NitroUiDatePickerComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> &
     NativeNitroUiDatePickerProps
 >;

@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -439,6 +441,8 @@ private fun Modifier.tooltipTestTag(testID: String?): Modifier =
 class HybridNitroUiTooltip(
   reactContext: ThemedReactContext,
 ) : HybridNitroUiTooltipSpec(), RecyclableView {
+  companion object : HybridNitroUiTooltipSpec.Companion
+
   private val model = TooltipModel()
 
   private val mainHandler = Handler(Looper.getMainLooper())
@@ -521,16 +525,18 @@ class HybridNitroUiTooltip(
       host.perfInstanceId = next.asSecondOrNull()?.toInt() ?: NitroUiPerf.NO_INSTANCE
     }
 
-  override var onPresentedChange: ((presented: Boolean, eventCount: Double) -> Unit)?
-    get() = model.onPresentedChange
+  override var onPresentedChange: Callback<(presented: Boolean, eventCount: Double) -> Unit>? = null
     set(next) {
-      model.onPresentedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onPresentedChange = nextFunction
     }
 
-  override var onAction: ((id: String) -> Unit)?
-    get() = model.onAction
+  override var onAction: Callback<(id: String) -> Unit>? = null
     set(next) {
-      model.onAction = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onAction = nextFunction
     }
 
   // MARK: - Lifecycle

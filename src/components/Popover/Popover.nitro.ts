@@ -1,10 +1,8 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
+ * @internal Exported for this repo's apps and tests; not semver surface.
+ *
  * The view's one child is the content box: Yoga lays it out at the content's
  * own size, at most `maxWidth` wide, and native reads that child's frame as
  * the popover's size. The anchor is this view's parent, not the view itself.
@@ -13,7 +11,15 @@ import type {
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiPopoverProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiPopover' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiPopover' },
+})
+export declare class NitroUiPopover extends HybridView {
   /** What React asked for (the wrapper's `isPresented`). */
   presented: boolean;
   /** Native ignores a `presented` sent with a count behind its own. */
@@ -34,17 +40,10 @@ export interface NitroUiPopoverProps extends HybridViewProps {
    * withdrew one that was not up.
    */
   onDismissed?: (ended: boolean) => void;
-}
-
-export interface NitroUiPopoverMethods extends HybridViewMethods {
   /** @internal Test-only: one line of `;`-separated `key=value` pairs. */
   nuiTestStateReport(): string;
   /** @internal Test-only: closes the popover the way a tap outside does. */
   nuiTestDismiss(): void;
 }
 
-/** @internal Exported for this repo's apps and tests; not semver surface. */
-export type NitroUiPopover = HybridView<
-  NitroUiPopoverProps,
-  NitroUiPopoverMethods
->;
+export * from '#nitro/NitroUiPopover';

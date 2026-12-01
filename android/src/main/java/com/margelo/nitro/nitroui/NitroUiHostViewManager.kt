@@ -19,7 +19,7 @@ internal class NitroUiHostViewManager : ViewGroupManager<NitroUiHostView>() {
     var lastState: StateWrapper? = null,
   )
 
-  override fun getName(): String = "NitroUiHost"
+  override fun getName(): String = "nitroui.NitroUiHost"
 
   override fun createViewInstance(reactContext: ThemedReactContext): NitroUiHostView {
     val hybridView = HybridNitroUiHost(reactContext)
@@ -38,10 +38,7 @@ internal class NitroUiHostViewManager : ViewGroupManager<NitroUiHostView>() {
     val hybridView = holder.hybridView
     val oldState = holder.lastState
     val newState = stateWrapper
-
-    hybridView.beforeUpdate()
     HybridNitroUiHostStateUpdater.updateViewProps(hybridView, newState, oldState)
-    hybridView.afterUpdate()
     holder.lastState = newState
 
     return super.updateState(view, props, newState)

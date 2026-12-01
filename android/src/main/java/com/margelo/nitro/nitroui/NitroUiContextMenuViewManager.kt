@@ -26,7 +26,7 @@ internal class NitroUiContextMenuViewManager : ReactViewManager() {
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiContextMenu"
+  override fun getName(): String = "nitroui.NitroUiContextMenu"
 
   override fun createViewInstance(context: ThemedReactContext): ReactViewGroup {
     val hybridView = HybridNitroUiContextMenu(context)
@@ -42,9 +42,7 @@ internal class NitroUiContextMenuViewManager : ReactViewManager() {
   ): Any? {
     val holder = holder(view) ?: throw Error("Couldn't find view $view in local views table!")
     val hybridView = holder.hybridView
-    hybridView.beforeUpdate()
     HybridNitroUiContextMenuStateUpdater.updateViewProps(hybridView, stateWrapper, holder.lastState)
-    hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }

@@ -1,17 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import { NitroUiSearchFieldConfig } from './NitroUiSearchFieldConfig';
-import type {
-  NitroUiSearchFieldMethods,
-  NitroUiSearchFieldTestState,
-} from './SearchField.nitro';
+import type { NitroUiSearchFieldTestState } from './SearchField.nitro';
+import { NitroUiSearchFieldComponent } from './SearchField.nitro';
 
 type ValueChangeHandler = (value: string, eventCount: number) => void;
 type FocusChangeHandler = (focused: boolean) => void;
@@ -48,7 +41,7 @@ export interface NitroUiSearchFieldHandle {
  * in Nitro's `{ f: … }` wrapper.
  */
 export interface NativeNitroUiSearchFieldProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   value: string | null;
   defaultValue: string | null;
   mostRecentEventCount: number;
@@ -69,17 +62,11 @@ export interface NativeNitroUiSearchFieldProps
 
 /**
  * The host component for the `NitroUiSearchField` Hybrid View. The cast corrects
- * only the props type, which `getHostComponent` intersects with `ViewProps`.
+ * only the props type, which the generated component intersects with `ViewProps`.
  * `onFocus`/`onBlur` are dropped from `ViewProps` because the wrapper owns those
  * names.
  */
-export const NativeNitroUiSearchField = getHostComponent<
-  NativeNitroUiSearchFieldProps,
-  NitroUiSearchFieldMethods
->(
-  'NitroUiSearchField',
-  () => NitroUiSearchFieldConfig
-) as unknown as ComponentType<
+export const NativeNitroUiSearchField = NitroUiSearchFieldComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
     NativeNitroUiSearchFieldProps
 >;

@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -383,7 +385,7 @@ class HybridNitroUiStepper(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiStepperSpec.Companion {
     // Must match `getName()` in the generated view manager.
     private const val SIZING_COMPONENT_NAME = "NitroUiStepper"
 
@@ -523,10 +525,11 @@ class HybridNitroUiStepper(
       host.sizingInstanceId = next.toLong()
     }
 
-  override var onValueChange: ((Double, Double) -> Unit)?
-    get() = model.onValueChange
+  override var onValueChange: Callback<(Double, Double) -> Unit>? = null
     set(next) {
-      model.onValueChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onValueChange = nextFunction
     }
 
   // MARK: - Lifecycle

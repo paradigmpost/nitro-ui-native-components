@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.content.Context
 import android.os.Looper
@@ -709,6 +711,8 @@ internal class ContextMenuView(
 class HybridNitroUiContextMenu(
   reactContext: ThemedReactContext,
 ) : HybridNitroUiContextMenuSpec(), RecyclableView {
+  companion object : HybridNitroUiContextMenuSpec.Companion
+
   private val model = ContextMenuModel()
   internal val wrapper = ContextMenuView(reactContext, this)
   private val host = ContextMenuHost(reactContext, reactContext.currentActivity, model)
@@ -792,22 +796,25 @@ class HybridNitroUiContextMenu(
       host.perfInstanceId = if (raw != null && raw.isFinite()) raw.toInt() else NitroUiPerf.NO_INSTANCE
     }
 
-  override var onSelect: ((id: String) -> Unit)?
-    get() = model.onSelect
+  override var onSelect: Callback<(id: String) -> Unit>? = null
     set(next) {
-      model.onSelect = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSelect = nextFunction
     }
 
-  override var onOpen: (() -> Unit)?
-    get() = model.onOpen
+  override var onOpen: Callback<() -> Unit>? = null
     set(next) {
-      model.onOpen = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onOpen = nextFunction
     }
 
-  override var onClose: (() -> Unit)?
-    get() = model.onClose
+  override var onClose: Callback<() -> Unit>? = null
     set(next) {
-      model.onClose = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onClose = nextFunction
     }
 
   // MARK: - Lifecycle

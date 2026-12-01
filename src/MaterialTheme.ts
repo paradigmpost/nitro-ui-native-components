@@ -1,7 +1,6 @@
-import { NitroModules } from 'react-native-nitro-modules';
 import { Platform } from 'react-native';
 
-import type { NitroUiMaterialTheme } from './NitroUiMaterialTheme.nitro';
+import { NitroUiMaterialTheme } from './NitroUiMaterialTheme.nitro';
 
 /**
  * The Material 3 theme Android controls are drawn with.
@@ -22,9 +21,7 @@ function materialTheme(): NitroUiMaterialTheme | null {
     return null;
   }
   if (native == null) {
-    native = NitroModules.createHybridObject<NitroUiMaterialTheme>(
-      'NitroUiMaterialTheme'
-    );
+    native = new NitroUiMaterialTheme();
   }
   return native;
 }

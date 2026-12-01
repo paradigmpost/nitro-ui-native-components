@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiMenuConfig } from './NitroUiMenuConfig';
-import type { NitroUiMenuMethods, NitroUiMenuRow } from './Menu.nitro';
+import type { NitroUiMenuRow } from './Menu.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiMenuComponent } from './Menu.nitro';
 
 type SelectHandler = (id: string) => void;
 type VoidHandler = () => void;
@@ -75,7 +71,7 @@ export interface NitroUiMenuHandle {
  * in a popup.
  */
 export interface NativeNitroUiMenuProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   title: string;
   variant: string;
   size: string;
@@ -97,13 +93,10 @@ export interface NativeNitroUiMenuProps
 
 /**
  * The host component for the `NitroUiMenu` Hybrid View. The cast corrects only
- * the props type: `getHostComponent` intersects it with `ViewProps`, which would
+ * the props type: the generated component intersects it with `ViewProps`, which would
  * make `testID`/`accessibilityLabel` optional again and type the callback props
  * as raw functions.
  */
-export const NativeNitroUiMenu = getHostComponent<
-  NativeNitroUiMenuProps,
-  NitroUiMenuMethods
->('NitroUiMenu', () => NitroUiMenuConfig) as unknown as ComponentType<
+export const NativeNitroUiMenu = NitroUiMenuComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiMenuProps
 >;

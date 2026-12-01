@@ -1,18 +1,27 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+/** In platform units (iOS points, Android dp). @internal */
+export interface NitroUiButtonSize {
+  width: number;
+  height: number;
+}
 
 /**
+ * @internal
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiButtonProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiButton' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiButton' },
+})
+export declare class NitroUiButton extends HybridView {
   /** Also the default accessibility label. */
   title: string;
   /** 'filled' | 'tonal' | 'outlined' | 'text' | 'elevated'. */
@@ -34,9 +43,26 @@ export interface NitroUiButtonProps
   /** Instance id for perf marks; `null` disables them for this view. */
   nuiPerfId: number | null;
   onPress?: () => void;
-}
-
-export interface NitroUiButtonMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /** Reads a size cached on the UI thread; safe to call from the JS thread. */
   measureContent(): NitroUiButtonSize;
 
@@ -56,14 +82,4 @@ export interface NitroUiButtonMethods extends HybridViewMethods {
   nuiTestPixelReport(): string;
 }
 
-/** In platform units (iOS points, Android dp). @internal */
-export interface NitroUiButtonSize {
-  width: number;
-  height: number;
-}
-
-/** @internal */
-export type NitroUiButton = HybridView<
-  NitroUiButtonProps,
-  NitroUiButtonMethods
->;
+export * from '#nitro/NitroUiButton';

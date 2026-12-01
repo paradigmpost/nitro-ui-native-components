@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import type { NitroUiChipMethods, NitroUiChipSize } from './Chip.nitro';
-import { NitroUiChipConfig } from './NitroUiChipConfig';
+import type { NitroUiChipSize } from './Chip.nitro';
+import { NitroUiChipComponent } from './Chip.nitro';
 
 type SelectedChangeHandler = (selected: boolean, eventCount: number) => void;
 type PressHandler = () => void;
@@ -53,7 +49,7 @@ export interface NitroUiChipHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiChipProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   label: string;
   variant: string;
   selected: boolean | null;
@@ -71,13 +67,10 @@ export interface NativeNitroUiChipProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiChip = getHostComponent<
-  NativeNitroUiChipProps,
-  NitroUiChipMethods
->('NitroUiChip', () => NitroUiChipConfig) as unknown as ComponentType<
+export const NativeNitroUiChip = NitroUiChipComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiChipProps
 >;

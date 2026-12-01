@@ -1,15 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiProgressConfig } from './NitroUiProgressConfig';
 import type { NitroUiSize } from '../Switch/Switch.nitro';
-import type { NitroUiProgressMethods } from './Progress.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiProgressComponent } from './Progress.nitro';
 
 type HybridRefHandler = (view: NitroUiProgressHandle) => void;
 
@@ -46,7 +41,7 @@ export interface NitroUiProgressHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiProgressProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   variant: string;
   appearance: string;
   contained: boolean;
@@ -60,13 +55,10 @@ export interface NativeNitroUiProgressProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiProgress = getHostComponent<
-  NativeNitroUiProgressProps,
-  NitroUiProgressMethods
->('NitroUiProgress', () => NitroUiProgressConfig) as unknown as ComponentType<
+export const NativeNitroUiProgress = NitroUiProgressComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiProgressProps
 >;

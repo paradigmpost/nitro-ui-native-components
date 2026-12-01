@@ -8,6 +8,8 @@ import com.margelo.nitro.nitroui.core.NitroUiHostView
 class HybridNitroUiHost(
   reactContext: ThemedReactContext,
 ) : HybridNitroUiHostSpec() {
+  companion object : HybridNitroUiHostSpec.Companion
+
   internal val host: NitroUiHostView = NitroUiHostView(reactContext, reactContext.currentActivity)
 
   override val view: View

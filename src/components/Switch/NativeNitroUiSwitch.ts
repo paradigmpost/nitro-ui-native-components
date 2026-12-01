@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiSwitchConfig } from './NitroUiSwitchConfig';
-import type { NitroUiSize, NitroUiSwitchMethods } from './Switch.nitro';
+import type { NitroUiSize } from './Switch.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiSwitchComponent } from './Switch.nitro';
 
 type ValueChangeHandler = (value: boolean, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiSwitchHandle) => void;
@@ -44,7 +40,7 @@ export interface NitroUiSwitchHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiSwitchProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   value: boolean | null;
   defaultValue: boolean | null;
   mostRecentEventCount: number;
@@ -60,13 +56,10 @@ export interface NativeNitroUiSwitchProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiSwitch = getHostComponent<
-  NativeNitroUiSwitchProps,
-  NitroUiSwitchMethods
->('NitroUiSwitch', () => NitroUiSwitchConfig) as unknown as ComponentType<
+export const NativeNitroUiSwitch = NitroUiSwitchComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSwitchProps
 >;

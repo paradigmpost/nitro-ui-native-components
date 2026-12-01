@@ -1,13 +1,48 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 import type { NitroUiSize } from '../Switch/Switch.nitro';
 
+/** @internal The native field's state as applied, for tests. */
+export interface NitroUiTextFieldTestState {
+  text: string;
+  focused: boolean;
+  composing: boolean;
+  nativeEvents: number;
+  /** The `mostRecentEventCount` native has seen. */
+  jsEvents: number;
+  /** The last `value` write: `applied`, `stale`, `composing` or `none`. */
+  lastWrite: string;
+  editable: boolean;
+  multiline: boolean;
+  secure: boolean;
+  keyboardType: string;
+  returnKeyType: string;
+  autoCapitalize: string;
+  autoCorrect: boolean;
+  /** `-1` for none. */
+  maxLength: number;
+  /** `''` for none. */
+  placeholder: string;
+  /** `''` for none. */
+  accessibilityLabel: string;
+  /**
+   * The caret's UTF-16 offset in `text`; a selection reports its start. `-1` when there is
+   * nothing to read.
+   */
+  caret: number;
+  /**
+   * What the keyboard in use is told about suggestions and autocorrections: `'offered'`,
+   * `'refused'`, or `'unknown'` before anything has been read. iOS reads the field's own
+   * autocorrection trait, so it answers whether or not a keyboard is up, and `'offered'` where
+   * there is no control at all. Android reads the `EditorInfo` a focused field hands the IME,
+   * once per keyboard configuration, and answers `'unknown'` while the field is not focused or
+   * that read-back is still to come.
+   */
+  suggestions: string;
+}
+
 /**
+ * @internal Exported for this repo's apps and tests; not semver surface.
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
@@ -17,8 +52,15 @@ import type { NitroUiSize } from '../Switch/Switch.nitro';
  * `UITextField` / `UITextView`, not SwiftUI's `TextField`: only UIKit can see
  * marked text.
  */
-export interface NitroUiTextFieldProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiTextField' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiTextField' },
+})
+export declare class NitroUiTextField extends HybridView {
   /** `null` while uncontrolled: native then keeps the text the user typed. */
   value: string | null;
   defaultValue: string | null;
@@ -64,48 +106,26 @@ export interface NitroUiTextFieldProps
   onFocusChange?: (focused: boolean) => void;
   /** Return on a single-line field, with the text it holds. */
   onSubmitEditing?: (text: string) => void;
-}
-
-/** @internal The native field's state as applied, for tests. */
-export interface NitroUiTextFieldTestState {
-  text: string;
-  focused: boolean;
-  composing: boolean;
-  nativeEvents: number;
-  /** The `mostRecentEventCount` native has seen. */
-  jsEvents: number;
-  /** The last `value` write: `applied`, `stale`, `composing` or `none`. */
-  lastWrite: string;
-  editable: boolean;
-  multiline: boolean;
-  secure: boolean;
-  keyboardType: string;
-  returnKeyType: string;
-  autoCapitalize: string;
-  autoCorrect: boolean;
-  /** `-1` for none. */
-  maxLength: number;
-  /** `''` for none. */
-  placeholder: string;
-  /** `''` for none. */
-  accessibilityLabel: string;
   /**
-   * The caret's UTF-16 offset in `text`; a selection reports its start. `-1` when there is
-   * nothing to read.
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
    */
-  caret: number;
+  nuiSizingKey: string;
   /**
-   * What the keyboard in use is told about suggestions and autocorrections: `'offered'`,
-   * `'refused'`, or `'unknown'` before anything has been read. iOS reads the field's own
-   * autocorrection trait, so it answers whether or not a keyboard is up, and `'offered'` where
-   * there is no control at all. Android reads the `EditorInfo` a focused field hands the IME,
-   * once per keyboard configuration, and answers `'unknown'` while the field is not focused or
-   * that read-back is still to come.
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
    */
-  suggestions: string;
-}
-
-export interface NitroUiTextFieldMethods extends HybridViewMethods {
+  nuiSizingId: number;
   /** Reads a cached size; safe to call from the JS thread. */
   measureContent(): NitroUiSize;
   /** Returns at once; `onFocusChange(true)` says when focus landed. */
@@ -134,8 +154,4 @@ export interface NitroUiTextFieldMethods extends HybridViewMethods {
   nuiTestLifetimeReport(): string;
 }
 
-/** @internal Exported for this repo's apps and tests; not semver surface. */
-export type NitroUiTextField = HybridView<
-  NitroUiTextFieldProps,
-  NitroUiTextFieldMethods
->;
+export * from '#nitro/NitroUiTextField';

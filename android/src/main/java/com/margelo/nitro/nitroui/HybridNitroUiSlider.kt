@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.view.Choreographer
 import android.view.InputDevice
@@ -543,7 +545,7 @@ class HybridNitroUiSlider(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiSliderSpec.Companion {
     // Must match the component name in the generated view manager.
     private const val SIZING_COMPONENT_NAME = "NitroUiSlider"
 
@@ -698,22 +700,25 @@ class HybridNitroUiSlider(
       host.sizingInstanceId = if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onValueChange: ((Double, Double) -> Unit)?
-    get() = model.onChange
+  override var onValueChange: Callback<(Double, Double) -> Unit>? = null
     set(next) {
-      model.onChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onChange = nextFunction
     }
 
-  override var onSlidingStart: ((Double, Double) -> Unit)?
-    get() = model.onSlidingStart
+  override var onSlidingStart: Callback<(Double, Double) -> Unit>? = null
     set(next) {
-      model.onSlidingStart = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSlidingStart = nextFunction
     }
 
-  override var onSlidingComplete: ((Double, Double) -> Unit)?
-    get() = model.onSlidingComplete
+  override var onSlidingComplete: Callback<(Double, Double) -> Unit>? = null
     set(next) {
-      model.onSlidingComplete = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSlidingComplete = nextFunction
     }
 
   // MARK: - Lifecycle

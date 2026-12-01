@@ -1,69 +1,73 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { renderHook, run } from './renderHook';
-import type { NitroCallbackProp } from '../core/useStableCallback';
 import { useStableCallback } from '../core/useStableCallback';
 
 type Handler = (value: boolean) => void;
 
 describe('useStableCallback', () => {
-  it('sends nothing for a missing handler', () => {
+  it('sends a function that does nothing for a missing handler', () => {
     const { result } = renderHook(() => useStableCallback<Handler>(undefined));
-    expect(result.current).toBeNull();
+    expect(typeof result.current).toBe('function');
+    expect(() => run(() => result.current(true))).not.toThrow();
   });
 
-  it('wraps a handler the way Nitro expects ({ f: fn })', () => {
+  it('sends the function itself, the way Nitro expects', () => {
     const { result } = renderHook(() => useStableCallback<Handler>(() => {}));
-    expect(result.current).not.toBeNull();
-    expect(typeof result.current?.f).toBe('function');
+    expect(typeof result.current).toBe('function');
   });
 
   it('keeps one identity across renders', () => {
     const hook = renderHook(() => useStableCallback<Handler>(() => {}));
-    const identity = hook.result.current as NitroCallbackProp<Handler>;
-    expect(identity).not.toBeNull();
+    const identity = hook.result.current;
 
     hook.rerender();
     hook.rerender();
     expect(hook.result.current).toBe(identity);
   });
 
-  it('runs the handler of the latest render through the same wrapper', () => {
+  it('runs the handler of the latest render through the same function', () => {
     const seen: string[] = [];
     let handler: Handler = () => {
       seen.push('first');
     };
     const hook = renderHook(() => useStableCallback(handler));
-    const wrapper = hook.result.current?.f;
-    expect(wrapper).toBeDefined();
+    const wrapper = hook.result.current;
 
-    run(() => wrapper?.(true));
+    run(() => wrapper(true));
     expect(seen).toEqual(['first']);
 
     handler = () => {
       seen.push('second');
     };
     hook.rerender();
-    run(() => wrapper?.(true));
+    run(() => wrapper(true));
 
     expect(seen).toEqual(['first', 'second']);
-    expect(hook.result.current?.f).toBe(wrapper);
+    expect(hook.result.current).toBe(wrapper);
   });
 
-  it('makes a new wrapper when a handler is added or removed', () => {
-    let handler: Handler | undefined = () => {};
+  it('keeps its identity when a handler is added or removed', () => {
+    const seen: string[] = [];
+    let handler: Handler | undefined = () => {
+      seen.push('called');
+    };
     const hook = renderHook(() => useStableCallback(handler));
-    const withHandler = hook.result.current;
-    expect(withHandler).not.toBeNull();
+    const identity = hook.result.current;
 
     handler = undefined;
     hook.rerender();
-    expect(hook.result.current).toBeNull();
+    expect(hook.result.current).toBe(identity);
+    run(() => identity(true));
+    expect(seen).toEqual([]);
 
-    handler = () => {};
+    handler = () => {
+      seen.push('again');
+    };
     hook.rerender();
-    expect(hook.result.current).not.toBeNull();
-    expect(hook.result.current).not.toBe(withHandler);
+    expect(hook.result.current).toBe(identity);
+    run(() => identity(true));
+    expect(seen).toEqual(['again']);
   });
 
   it('passes every argument through unchanged', () => {
@@ -71,7 +75,7 @@ describe('useStableCallback', () => {
     const { result } = renderHook(() =>
       useStableCallback<(value: boolean, count: number) => void>(handler)
     );
-    run(() => result.current?.f(true, 7));
+    run(() => result.current(true, 7));
     expect(handler).toHaveBeenCalledWith(true, 7);
   });
 });

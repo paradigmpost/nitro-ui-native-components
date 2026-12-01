@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -352,7 +354,7 @@ class HybridNitroUiChip(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiChipSpec.Companion {
     // Must match `getName()` in the generated view manager.
     private const val SIZING_COMPONENT_NAME = "NitroUiChip"
 
@@ -522,16 +524,18 @@ class HybridNitroUiChip(
         if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onSelectedChange: ((Boolean, Double) -> Unit)?
-    get() = model.onSelectedChange
+  override var onSelectedChange: Callback<(Boolean, Double) -> Unit>? = null
     set(next) {
-      model.onSelectedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onSelectedChange = nextFunction
     }
 
-  override var onPress: (() -> Unit)?
-    get() = model.onPress
+  override var onPress: Callback<() -> Unit>? = null
     set(next) {
-      model.onPress = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onPress = nextFunction
     }
 
   // MARK: - Lifecycle

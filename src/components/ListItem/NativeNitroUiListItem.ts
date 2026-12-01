@@ -1,15 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
 import type { NitroUiSize } from '../Switch/Switch.nitro';
-import type { NitroUiListItemMethods } from './ListItem.nitro';
-import { NitroUiListItemConfig } from './NitroUiListItemConfig';
+import { NitroUiListItemComponent } from './ListItem.nitro';
 
 type PressHandler = () => void;
 type HybridRefHandler = (view: NitroUiListItemHandle) => void;
@@ -61,7 +56,7 @@ export interface NitroUiListItemHandle {
  * into `null` and always sends the callback.
  */
 export interface NativeNitroUiListItemProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   title: string | null;
   subtitle: string | null;
   value: string | null;
@@ -80,13 +75,10 @@ export interface NativeNitroUiListItemProps
 
 /**
  * The host component for the `NitroUiListItem` Hybrid View. The cast corrects
- * only the props type: `getHostComponent` intersects it with `ViewProps`, which
+ * only the props type: the generated component intersects it with `ViewProps`, which
  * would make `testID`/`accessibilityLabel` optional again and type the callback
  * as a raw function.
  */
-export const NativeNitroUiListItem = getHostComponent<
-  NativeNitroUiListItemProps,
-  NitroUiListItemMethods
->('NitroUiListItem', () => NitroUiListItemConfig) as unknown as ComponentType<
+export const NativeNitroUiListItem = NitroUiListItemComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiListItemProps
 >;

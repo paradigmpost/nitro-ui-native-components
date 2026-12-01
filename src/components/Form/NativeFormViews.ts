@@ -1,20 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroCallbackProp } from '../../core/useStableCallback';
-import type {
-  NitroUiFormAccessory,
-  NitroUiFormMethods,
-  NitroUiFormRowMethods,
-  NitroUiFormSectionMethods,
-} from './Form.nitro';
-import { NitroUiFormConfig } from './NitroUiFormConfig';
-import { NitroUiFormRowConfig } from './NitroUiFormRowConfig';
-import { NitroUiFormSectionConfig } from './NitroUiFormSectionConfig';
+import type { NitroUiFormAccessory } from './Form.nitro';
+import { NitroUiFormComponent, NitroUiFormRowComponent, NitroUiFormSectionComponent } from './Form.nitro';
 
 /**
  * The raw host components of `Form`, `Form.Section` and `Form.Row`. Every prop is always
@@ -44,7 +33,7 @@ export interface NitroUiFormHandle {
   /** Whether the Form avoids the keyboard. */
   readonly keyboardAvoidance: boolean;
   /** The scroll offset the shadow node was last told, or `null`. */
-  readonly nuiContentOffsetY: number | null;
+  readonly nuiContentOffsetY: number;
   /** Test-only. @internal */
   nuiTestFormReport(): string;
   /** Test-only. @internal */
@@ -79,9 +68,9 @@ export interface NitroUiFormRowHandle {
 
 // MARK: - Form
 
-export interface NativeNitroUiFormProps extends HybridViewProps {
+export interface NativeNitroUiFormProps {
   keyboardAvoidance: boolean;
-  nuiContentOffsetY: number | null;
+  nuiContentOffsetY: number;
   nuiPerfId: number | null;
   onContentBox: NitroCallbackProp<ContentBoxHandler>;
   onContentOffset: NitroCallbackProp<ContentOffsetHandler>;
@@ -90,16 +79,13 @@ export interface NativeNitroUiFormProps extends HybridViewProps {
 }
 
 /** The host component for the `NitroUiForm` Hybrid View. @internal */
-export const NativeNitroUiForm = getHostComponent<
-  NativeNitroUiFormProps,
-  NitroUiFormMethods
->('NitroUiForm', () => NitroUiFormConfig) as unknown as ComponentType<
+export const NativeNitroUiForm = NitroUiFormComponent as unknown as ComponentType<
   ViewProps & NativeNitroUiFormProps
 >;
 
 // MARK: - Section
 
-export interface NativeNitroUiFormSectionProps extends HybridViewProps {
+export interface NativeNitroUiFormSectionProps {
   title: string | null;
   footer: string | null;
   nuiPerfId: number | null;
@@ -109,17 +95,11 @@ export interface NativeNitroUiFormSectionProps extends HybridViewProps {
 }
 
 /** The host component for the `NitroUiFormSection` Hybrid View. @internal */
-export const NativeNitroUiFormSection = getHostComponent<
-  NativeNitroUiFormSectionProps,
-  NitroUiFormSectionMethods
->(
-  'NitroUiFormSection',
-  () => NitroUiFormSectionConfig
-) as unknown as ComponentType<ViewProps & NativeNitroUiFormSectionProps>;
+export const NativeNitroUiFormSection = NitroUiFormSectionComponent as unknown as ComponentType<ViewProps & NativeNitroUiFormSectionProps>;
 
 // MARK: - Row
 
-export interface NativeNitroUiFormRowProps extends HybridViewProps {
+export interface NativeNitroUiFormRowProps {
   accessory: NitroUiFormAccessory;
   selected: boolean;
   pressable: boolean;
@@ -131,9 +111,6 @@ export interface NativeNitroUiFormRowProps extends HybridViewProps {
 }
 
 /** The host component for the `NitroUiFormRow` Hybrid View. @internal */
-export const NativeNitroUiFormRow = getHostComponent<
-  NativeNitroUiFormRowProps,
-  NitroUiFormRowMethods
->('NitroUiFormRow', () => NitroUiFormRowConfig) as unknown as ComponentType<
+export const NativeNitroUiFormRow = NitroUiFormRowComponent as unknown as ComponentType<
   ViewProps & NativeNitroUiFormRowProps
 >;

@@ -11,6 +11,11 @@ import com.margelo.nitro.nitroui.core.NitroUiMaterialTheme
 @DoNotStrip
 @Keep
 class HybridNitroUiMaterialTheme : HybridNitroUiMaterialThemeSpec() {
+  companion object : HybridNitroUiMaterialThemeSpec.Companion {
+    // The spec's public constructor: `new NitroUiMaterialTheme()` from JS.
+    override fun constructor(): HybridNitroUiMaterialTheme = HybridNitroUiMaterialTheme()
+  }
+
   override var expressive: Boolean
     get() = NitroUiMaterialTheme.expressive
     set(value) {

@@ -1,8 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 export interface NitroUiTooltipAction {
   /** What `onAction` reports. Unique across the tooltip's actions. */
@@ -11,6 +7,8 @@ export interface NitroUiTooltipAction {
 }
 
 /**
+ * @internal Exported for this repo's apps and tests; not semver surface.
+ *
  * The view has no children and is not self-sizing: the wrapper's `View` holds
  * the anchor and this view fills it, so its box is the anchor the tooltip is
  * presented from.
@@ -19,7 +17,15 @@ export interface NitroUiTooltipAction {
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiTooltipProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiTooltip' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiTooltip' },
+})
+export declare class NitroUiTooltip extends HybridView {
   /** What React asked for (the wrapper's `isPresented`). */
   presented: boolean;
   /** Native ignores a `presented` sent with a count behind its own. */
@@ -45,9 +51,6 @@ export interface NitroUiTooltipProps extends HybridViewProps {
   onPresentedChange?: (presented: boolean, eventCount: number) => void;
   /** Fires before the `onPresentedChange(false)` the same tap causes. */
   onAction?: (id: string) => void;
-}
-
-export interface NitroUiTooltipMethods extends HybridViewMethods {
   /** @internal Test-only: one line of `;`-separated `key=value` pairs. */
   nuiTestStateReport(): string;
   /** @internal Test-only: runs the action with this id, as a tap would. */
@@ -56,8 +59,4 @@ export interface NitroUiTooltipMethods extends HybridViewMethods {
   nuiTestDismiss(): void;
 }
 
-/** @internal Exported for this repo's apps and tests; not semver surface. */
-export type NitroUiTooltip = HybridView<
-  NitroUiTooltipProps,
-  NitroUiTooltipMethods
->;
+export * from '#nitro/NitroUiTooltip';

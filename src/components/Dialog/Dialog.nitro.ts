@@ -1,8 +1,4 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 export interface NitroUiDialogAction {
   /** What `onAction` reports. Unique across the dialog's actions, and stable. */
@@ -14,11 +10,21 @@ export interface NitroUiDialogAction {
 }
 
 /**
+ * @internal
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiDialogProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiDialog' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiDialog' },
+})
+export declare class NitroUiDialog extends HybridView {
   /** 'alert' | 'confirmation'. Anything else behaves as 'alert'. */
   variant: string;
   presented: boolean;
@@ -43,9 +49,6 @@ export interface NitroUiDialogProps extends HybridViewProps {
   onPresentedChange?: (presented: boolean, eventCount: number) => void;
   /** Called before the `onPresentedChange(false)` the same tap causes. */
   onAction?: (id: string) => void;
-}
-
-export interface NitroUiDialogMethods extends HybridViewMethods {
   /**
    * Test-only: what the dialog is showing, as one `;`-separated line of
    * `key=value` pairs. Reads a snapshot; safe to call from any thread.
@@ -58,8 +61,4 @@ export interface NitroUiDialogMethods extends HybridViewMethods {
   nuiTestDismiss(): void;
 }
 
-/** @internal */
-export type NitroUiDialog = HybridView<
-  NitroUiDialogProps,
-  NitroUiDialogMethods
->;
+export * from '#nitro/NitroUiDialog';

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { render, type RenderResult } from '@testing-library/react-native';
 
-import { nitroUiHybridObjects } from '../../__mocks__/react-native-nitro-modules';
-import { NitroUiStepperConfig } from '../components/Stepper/NitroUiStepperConfig';
+import {
+  nitroUiHybridObjects,
+  nitroUiViewAttributes,
+} from '../../__mocks__/react-native-nitro-modules';
 import { Stepper } from '../components/Stepper/Stepper';
 
 beforeEach(() => {
@@ -46,12 +48,12 @@ describe('Stepper · a step that is not a step', () => {
 });
 
 describe('Stepper · every prop, every render', () => {
-  it('passes every prop the view config declares, none of them undefined', async () => {
+  it('passes every prop nitrogen generated, none of them undefined', async () => {
     const view = await render(<Stepper testID="bare" />);
     const props = nativeProps(view, 'bare');
-    const missing = Object.keys(
-      NitroUiStepperConfig.validAttributes ?? {}
-    ).filter((name) => {
+    const attributes = nitroUiViewAttributes['nitroui.NitroUiStepper'] ?? [];
+    expect(attributes).toContain('value');
+    const missing = attributes.filter((name) => {
       const value = props[name];
       // `hybridRef` is a JS-only attribute the generated view drops.
       return name !== 'hybridRef' && value === undefined;

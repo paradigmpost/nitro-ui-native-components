@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.content.Context
 import android.os.Handler
@@ -736,6 +738,8 @@ private fun Modifier.sheetTestTag(testID: String?): Modifier =
 class HybridNitroUiBottomSheet(
   reactContext: ThemedReactContext,
 ) : HybridNitroUiBottomSheetSpec(), RecyclableView {
+  companion object : HybridNitroUiBottomSheetSpec.Companion
+
   private val model = BottomSheetModel()
   private val mainHandler = Handler(Looper.getMainLooper())
   internal val host = BottomSheetHost(reactContext, reactContext.currentActivity, model)
@@ -840,28 +844,32 @@ class HybridNitroUiBottomSheet(
       host.perfInstanceId = next.asSecondOrNull()?.toInt() ?: NitroUiPerf.NO_INSTANCE
     }
 
-  override var onPresentedChange: ((presented: Boolean, eventCount: Double) -> Unit)?
-    get() = model.onPresentedChange
+  override var onPresentedChange: Callback<(presented: Boolean, eventCount: Double) -> Unit>? = null
     set(next) {
-      model.onPresentedChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onPresentedChange = nextFunction
     }
 
-  override var onDetentChange: ((index: Double) -> Unit)?
-    get() = model.onDetentChange
+  override var onDetentChange: Callback<(index: Double) -> Unit>? = null
     set(next) {
-      model.onDetentChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onDetentChange = nextFunction
     }
 
-  override var onDismissed: ((ended: Boolean) -> Unit)?
-    get() = model.onDismissed
+  override var onDismissed: Callback<(ended: Boolean) -> Unit>? = null
     set(next) {
-      model.onDismissed = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onDismissed = nextFunction
     }
 
-  override var onContentBox: ((width: Double, height: Double) -> Unit)?
-    get() = model.onContentBox
+  override var onContentBox: Callback<(width: Double, height: Double) -> Unit>? = null
     set(next) {
-      model.onContentBox = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onContentBox = nextFunction
     }
 
   // MARK: - Lifecycle

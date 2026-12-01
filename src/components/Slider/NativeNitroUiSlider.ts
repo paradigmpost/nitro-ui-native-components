@@ -1,14 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
-import { NitroUiSliderConfig } from './NitroUiSliderConfig';
-import type { NitroUiSliderMethods, NitroUiSliderSize } from './Slider.nitro';
+import type { NitroUiSliderSize } from './Slider.nitro';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
+import { NitroUiSliderComponent } from './Slider.nitro';
 
 type ChangeHandler = (value: number, eventCount: number) => void;
 type HybridRefHandler = (view: NitroUiSliderHandle) => void;
@@ -49,7 +45,7 @@ export interface NitroUiSliderHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiSliderProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   value: number | null;
   defaultValue: number | null;
   mostRecentEventCount: number;
@@ -68,13 +64,10 @@ export interface NativeNitroUiSliderProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again.
  */
-export const NativeNitroUiSlider = getHostComponent<
-  NativeNitroUiSliderProps,
-  NitroUiSliderMethods
->('NitroUiSlider', () => NitroUiSliderConfig) as unknown as ComponentType<
+export const NativeNitroUiSlider = NitroUiSliderComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel'> & NativeNitroUiSliderProps
 >;

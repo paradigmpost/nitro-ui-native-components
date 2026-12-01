@@ -1,4 +1,4 @@
-import type { HybridObject } from 'react-native-nitro-modules';
+import { Android, Apple, type HybridObject } from 'react-native-nitro-modules';
 
 /** One performance mark recorded by a native view. */
 export interface NitroUiPerfEvent {
@@ -82,10 +82,23 @@ export interface NitroUiSizingTraceEvent {
  * `CLOCK_MONOTONIC` on Android (the base of `System.nanoTime()` and Choreographer
  * frame times). Every performance mark uses the same base.
  */
-export interface NitroUiCore extends HybridObject<{
-  ios: 'c++';
-  android: 'c++';
-}> {
+@Apple({
+  language: 'c++',
+  implementation: {
+    className: 'HybridNitroUiCore',
+    include: '"HybridNitroUiCore.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridNitroUiCore',
+    include: '"HybridNitroUiCore.hpp"',
+  },
+})
+export declare class NitroUiCore extends HybridObject {
+  constructor();
+
   /**
    * Monotonic clock in milliseconds with nanosecond resolution.
    * Only deltas are meaningful; the absolute origin is platform-defined.
@@ -170,3 +183,5 @@ export interface NitroUiCore extends HybridObject<{
    */
   unresolvedSystemImageNames(names: string[]): Promise<string[]>;
 }
+
+export * from '#nitro/NitroUiCore';

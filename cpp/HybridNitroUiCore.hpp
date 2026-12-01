@@ -8,7 +8,7 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
-#include "HybridNitroUiCoreSpec.hpp"
+#include <NitroUi/HybridNitroUiCoreSpec.hpp>
 
 #include <string>
 #include <vector>
@@ -23,8 +23,8 @@ namespace margelo::nitro::nitroui {
    */
   class HybridNitroUiCore: public HybridNitroUiCoreSpec {
     public:
-      // Used by Nitro's autolinking (`createHybridObject('NitroUiCore')`).
-      HybridNitroUiCore(): HybridObject(TAG) { }
+      // The spec's public constructor: `new NitroUiCore()` from JS.
+      HybridNitroUiCore() = default;
 
       double now() override;
       void setPerfEnabled(bool enabled) override;
@@ -45,7 +45,7 @@ namespace margelo::nitro::nitroui {
        * iOS asks UIKit on the main thread and settles later. A platform without
        * SF Symbols settles at once with nothing unresolved, so it looks nothing up.
        */
-      std::shared_ptr<Promise<std::vector<std::string>>> unresolvedSystemImageNames(const std::vector<std::string>& names) override;
+      Promise<std::vector<std::string>> unresolvedSystemImageNames(const std::vector<std::string>& names) override;
   };
 
 } // namespace margelo::nitro::nitroui

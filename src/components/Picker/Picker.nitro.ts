@@ -1,18 +1,27 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+/** @internal In platform units (iOS points, Android dp). */
+export interface NitroUiPickerSize {
+  width: number;
+  height: number;
+}
 
 /**
+ * @internal Exported for this repo's apps and tests; not semver surface.
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
  */
-export interface NitroUiPickerProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiPicker' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiPicker' },
+})
+export declare class NitroUiPicker extends HybridView {
   options: string[];
   /**
    * Index into `options`, or `null` while uncontrolled. Clamped in
@@ -41,9 +50,26 @@ export interface NitroUiPickerProps
    * picked again.
    */
   onValueChange?: (index: number, eventCount: number) => void;
-}
-
-export interface NitroUiPickerMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /** Reads a cached size; safe to call from the JS thread. */
   measureContent(): NitroUiPickerSize;
 
@@ -59,14 +85,4 @@ export interface NitroUiPickerMethods extends HybridViewMethods {
   nuiTestMenuReport(): string;
 }
 
-/** @internal In platform units (iOS points, Android dp). */
-export interface NitroUiPickerSize {
-  width: number;
-  height: number;
-}
-
-/** @internal Exported for this repo's apps and tests; not semver surface. */
-export type NitroUiPicker = HybridView<
-  NitroUiPickerProps,
-  NitroUiPickerMethods
->;
+export * from '#nitro/NitroUiPicker';

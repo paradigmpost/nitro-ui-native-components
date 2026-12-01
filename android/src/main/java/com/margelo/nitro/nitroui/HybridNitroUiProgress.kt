@@ -392,7 +392,7 @@ class HybridNitroUiProgress(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiProgressSpec.Companion {
     /** Must match the name in the generated C++ and in the generated manager's `getName()`. */
     private const val SIZING_COMPONENT_NAME = "NitroUiProgress"
 

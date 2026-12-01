@@ -1,12 +1,14 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+/** @internal In platform units (iOS points, Android dp). */
+export interface NitroUiSliderSize {
+  width: number;
+  height: number;
+}
 
 /**
+ * @internal Exported for this repo's apps and tests; not semver surface.
+ *
  * No prop is optional: Fabric sends `null` for a removed prop, which crashes
  * an optional one (nitro#1184). Callbacks are the exception: Nitro only
  * accepts a callback prop typed as a function, never `fn | null`.
@@ -14,8 +16,15 @@ import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
  * Each callback's `eventCount` is native's change counter. `onSlidingStart`
  * and `onSlidingComplete` report it as it stands and do not increment it.
  */
-export interface NitroUiSliderProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiSlider' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiSlider' },
+})
+export declare class NitroUiSlider extends HybridView {
   /** `null` while uncontrolled: native then keeps the displayed value. */
   value: number | null;
   defaultValue: number | null;
@@ -40,9 +49,26 @@ export interface NitroUiSliderProps
   onSlidingStart?: (value: number, eventCount: number) => void;
   /** Once at release, always with the final value. */
   onSlidingComplete?: (value: number, eventCount: number) => void;
-}
-
-export interface NitroUiSliderMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /** The height the control wants at the width Yoga gave it, and that width. */
   measureContent(): NitroUiSliderSize;
 
@@ -89,14 +115,4 @@ export interface NitroUiSliderMethods extends HybridViewMethods {
   nuiTestPointerStreamReport(): string;
 }
 
-/** @internal In platform units (iOS points, Android dp). */
-export interface NitroUiSliderSize {
-  width: number;
-  height: number;
-}
-
-/** @internal Exported for this repo's apps and tests; not semver surface. */
-export type NitroUiSlider = HybridView<
-  NitroUiSliderProps,
-  NitroUiSliderMethods
->;
+export * from '#nitro/NitroUiSlider';

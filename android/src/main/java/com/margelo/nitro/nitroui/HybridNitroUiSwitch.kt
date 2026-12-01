@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.nitroui.core.asFunction
+import com.margelo.nitro.core.Callback
 import android.app.Activity
 import android.view.View
 import androidx.compose.foundation.layout.width
@@ -187,7 +189,7 @@ class HybridNitroUiSwitch(
     declareFallback()
   }
 
-  companion object {
+  companion object : HybridNitroUiSwitchSpec.Companion {
     // Must match the component name in the generated C++ and view manager.
     private const val SIZING_COMPONENT_NAME = "NitroUiSwitch"
 
@@ -333,10 +335,11 @@ class HybridNitroUiSwitch(
       host.sizingInstanceId = if (next.isFinite()) next.toLong() else NitroUiSizing.NO_INSTANCE
     }
 
-  override var onValueChange: ((Boolean, Double) -> Unit)?
-    get() = model.onChange
+  override var onValueChange: Callback<(Boolean, Double) -> Unit>? = null
     set(next) {
-      model.onChange = next
+      field = next
+      val nextFunction = next?.asFunction()
+      model.onChange = nextFunction
     }
 
   // MARK: - Lifecycle

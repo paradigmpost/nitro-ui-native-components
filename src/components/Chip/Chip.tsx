@@ -220,7 +220,7 @@ export function Chip({
     defaultSelected,
     onSelectedChange
   );
-  const forwardNativeChange = controlled.onNativeChange.f;
+  const forwardNativeChange = controlled.onNativeChange;
   const onNativeSelectedChange = useStableCallback(
     (next: boolean, eventCount: number) => {
       if (SELECTION_RESIZES && selected === undefined) {

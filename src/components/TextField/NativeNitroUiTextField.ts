@@ -1,18 +1,11 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
-import {
-  getHostComponent,
-  type HybridViewProps,
-} from 'react-native-nitro-modules';
 
 import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
 import type { NitroCallbackProp } from '../../core/useStableCallback';
 import type { NitroUiSize } from '../Switch/Switch.nitro';
-import { NitroUiTextFieldConfig } from './NitroUiTextFieldConfig';
-import type {
-  NitroUiTextFieldMethods,
-  NitroUiTextFieldTestState,
-} from './TextField.nitro';
+import type { NitroUiTextFieldTestState } from './TextField.nitro';
+import { NitroUiTextFieldComponent } from './TextField.nitro';
 
 type ValueChangeHandler = (value: string, eventCount: number) => void;
 type FocusChangeHandler = (focused: boolean) => void;
@@ -48,7 +41,7 @@ export interface NitroUiTextFieldHandle {
  * crashes an optional one (nitro#1184).
  */
 export interface NativeNitroUiTextFieldProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+  extends NitroUiIntrinsicProps {
   value: string | null;
   defaultValue: string | null;
   mostRecentEventCount: number;
@@ -71,15 +64,12 @@ export interface NativeNitroUiTextFieldProps
 }
 
 /**
- * The cast corrects only the props type: `getHostComponent` intersects the
+ * The cast corrects only the props type: the generated component intersects the
  * props with `ViewProps`, which would make `testID` and `accessibilityLabel`
  * optional again. `onFocus`/`onBlur` are omitted because the wrapper owns
  * those names.
  */
-export const NativeNitroUiTextField = getHostComponent<
-  NativeNitroUiTextFieldProps,
-  NitroUiTextFieldMethods
->('NitroUiTextField', () => NitroUiTextFieldConfig) as unknown as ComponentType<
+export const NativeNitroUiTextField = NitroUiTextFieldComponent as unknown as ComponentType<
   Omit<ViewProps, 'testID' | 'accessibilityLabel' | 'onFocus' | 'onBlur'> &
     NativeNitroUiTextFieldProps
 >;

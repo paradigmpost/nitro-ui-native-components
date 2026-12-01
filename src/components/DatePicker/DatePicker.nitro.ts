@@ -1,13 +1,21 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 
 /**
- * Native props of the `NitroUiDatePicker` Hybrid View.
+ * The fitting size of the hosted control, in points (iOS) or dp (Android).
+ *
+ * For `inline` and `wheel` the width is the box Yoga gave and the height is what
+ * the picker wants at that width; for `compact` both come from the control.
+ */
+export interface NitroUiDatePickerSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The Hybrid View React renders as `NitroUiDatePicker`.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * No prop is optional except the callback: a removed prop arrives as `null`,
  * which crashes an optional one (nitro#1184). The wrapper always sends every prop.
@@ -20,8 +28,15 @@ import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
  * Nitro does not order props inside a batch, so the value, the default and the
  * two bounds are stored raw and reconciled together in `afterUpdate()`.
  */
-export interface NitroUiDatePickerProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiDatePicker' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiDatePicker' },
+})
+export declare class NitroUiDatePicker extends HybridView {
   /**
    * Controlled value in ms since the epoch, or `null` for an uncontrolled
    * control. Clamped into `[minimumMillis, maximumMillis]` in `afterUpdate()`.
@@ -77,9 +92,26 @@ export interface NitroUiDatePickerProps
    * `fn | null`. The wrapper always sends one.
    */
   onValueChange?: (millis: number, eventCount: number) => void;
-}
-
-export interface NitroUiDatePickerMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread.
@@ -127,24 +159,4 @@ export interface NitroUiDatePickerMethods extends HybridViewMethods {
   nuiTestStateReport(): string;
 }
 
-/**
- * The fitting size of the hosted control, in points (iOS) or dp (Android).
- *
- * For `inline` and `wheel` the width is the box Yoga gave and the height is what
- * the picker wants at that width; for `compact` both come from the control.
- */
-export interface NitroUiDatePickerSize {
-  width: number;
-  height: number;
-}
-
-/**
- * The Hybrid View React renders as `NitroUiDatePicker`.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiDatePicker = HybridView<
-  NitroUiDatePickerProps,
-  NitroUiDatePickerMethods
->;
+export * from '#nitro/NitroUiDatePicker';

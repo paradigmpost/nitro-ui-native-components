@@ -125,6 +125,10 @@ namespace margelo::nitro::nitroui {
       /// Hash of a component name alone (the fallback map is per component).
       static uint32_t componentHash(const char* componentName);
 
+      /// The engine names a component by its spec name (`NitroUiSwitch`). Fabric registers it
+      /// under the module's namespace (`nitroui.NitroUiSwitch`); this returns the part after it.
+      static const char* specNameOf(const char* fabricName);
+
       static NitroUiSizeKey keyFor(const char* componentName, const std::string& sizingKey, uint64_t environmentEpoch);
 
       uint64_t environmentEpoch() const;

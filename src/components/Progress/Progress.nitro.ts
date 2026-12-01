@@ -1,14 +1,11 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules';
-
-import type { NitroUiIntrinsicProps } from '../../core/NitroUiIntrinsicProps';
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules';
 import type { NitroUiSize } from '../Switch/Switch.nitro';
 
 /**
- * Native props of the `NitroUiProgress` Hybrid View.
+ * The Hybrid View behind the `Progress` wrapper.
+ *
+ * @internal Not public and not semver surface: exported for this repo's example,
+ * tests and benchmarks, and for the typed `hybridRef` handle.
  *
  * There are no callbacks and no event-count handshake: the user cannot change a
  * Progress, so React's `value` is always the truth.
@@ -16,8 +13,15 @@ import type { NitroUiSize } from '../Switch/Switch.nitro';
  * No prop is optional: a removed prop arrives as `null`, which crashes an
  * optional one (nitro#1184). The wrapper always sends every prop.
  */
-export interface NitroUiProgressProps
-  extends HybridViewProps, NitroUiIntrinsicProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridNitroUiProgress' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridNitroUiProgress' },
+})
+export declare class NitroUiProgress extends HybridView {
   /**
    * `'linear'`, `'circular'` or `'loading'`; anything else behaves as `'linear'`.
    *
@@ -60,9 +64,26 @@ export interface NitroUiProgressProps
   accessibilityLabel: string | null;
   /** Benchmark instance id for perf marks; `null` disables marks for this view. */
   nuiPerfId: number | null;
-}
-
-export interface NitroUiProgressMethods extends HybridViewMethods {
+  /**
+   * The size-affecting props of this instance, serialised by the JS wrapper: `""`
+   * for a Switch, `"bordered|large|Save"` for a Button. Instances with the same
+   * component and key share one cached size, so the key must cover exactly the
+   * props that change the size. It never repeats the component name or anything
+   * the environment decides (text size, density), which native tracks itself.
+   *
+   * Never optional (nitro#1184): `""` is a real configuration, not "unset".
+   */
+  nuiSizingKey: string;
+  /**
+   * Stable id of this mounted instance, from `useSizingId()`. Native reports its
+   * measured size against it. It must come from that hook: the engine is
+   * process-global and keyed by this number alone, so a per-component counter
+   * would collide.
+   *
+   * `0` means sizing is off for this view, which is what a recycled or
+   * not-yet-mounted native view holds.
+   */
+  nuiSizingId: number;
   /**
    * The size of the hosted control as of the last layout. It returns a cached
    * value, so it is safe to call from the JS thread. A linear Progress fills the
@@ -90,13 +111,4 @@ export interface NitroUiProgressMethods extends HybridViewMethods {
   nuiTestIsAnimating(): boolean;
 }
 
-/**
- * The Hybrid View behind the `Progress` wrapper.
- *
- * @internal Not public and not semver surface: exported for this repo's example,
- * tests and benchmarks, and for the typed `hybridRef` handle.
- */
-export type NitroUiProgress = HybridView<
-  NitroUiProgressProps,
-  NitroUiProgressMethods
->;
+export * from '#nitro/NitroUiProgress';

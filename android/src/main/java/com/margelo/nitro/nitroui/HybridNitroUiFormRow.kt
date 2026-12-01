@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitroui
 
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
 import android.os.Bundle
 import android.os.Looper
 import android.os.Handler
@@ -42,6 +44,8 @@ import kotlin.math.hypot
 internal class HybridNitroUiFormRow(
   private val reactContext: ThemedReactContext,
 ) : HybridNitroUiFormRowSpec(), RecyclableView {
+  companion object : HybridNitroUiFormRowSpec.Companion
+
   override val view: NitroUiFormRowView by lazy { NitroUiFormRowView(reactContext, this) }
 
   private var rawAccessory = NitroUiFormAccessory.NONE
@@ -80,10 +84,10 @@ internal class HybridNitroUiFormRow(
 
   private var perfInstanceId = NitroUiPerf.NO_INSTANCE
 
-  override var onPress: (() -> Unit)? = null
+  override var onPress: Callback<() -> Unit>? = null
 
   /** Never called on Android: a row keeps the width Yoga gave it, so there is nothing to report. */
-  override var onContentBox: ((width: Double) -> Unit)? = null
+  override var onContentBox: Callback<(width: Double) -> Unit>? = null
 
   override fun afterUpdate() {
     view.applyChrome(rawAccessory, rawSelected, rawPressable)
@@ -110,7 +114,7 @@ internal class HybridNitroUiFormRow(
   }
 
   fun firePress() {
-    onPress?.invoke()
+    onPress?.callAndForget()
   }
 
   // Nitro methods run on the JS thread and the numbers are the UI thread's, so a read returns
@@ -400,7 +404,7 @@ internal class NitroUiFormRowViewManager : ReactViewManager() {
     super.setupViewRecycling()
   }
 
-  override fun getName(): String = "NitroUiFormRow"
+  override fun getName(): String = "nitroui.NitroUiFormRow"
 
   override fun createViewInstance(context: ThemedReactContext): ReactViewGroup {
     val hybridView = HybridNitroUiFormRow(context)
@@ -415,9 +419,7 @@ internal class NitroUiFormRowViewManager : ReactViewManager() {
     stateWrapper: StateWrapper,
   ): Any? {
     val holder = holder(view) ?: throw Error("Couldn't find view $view in local views table!")
-    holder.hybridView.beforeUpdate()
     HybridNitroUiFormRowStateUpdater.updateViewProps(holder.hybridView, stateWrapper, holder.lastState)
-    holder.hybridView.afterUpdate()
     holder.lastState = stateWrapper
     return super.updateState(view, props, stateWrapper)
   }
