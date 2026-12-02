@@ -14,8 +14,33 @@ final class NitroNativeControlsProbe: XCTestCase {
     return match.exists ? match.label : "(no label containing \(text))"
   }
 
+  /// Brings the app forward on the Examples tab: a tap that missed its target can leave another
+  /// tab selected, and every later test would then look for controls that aren't there.
+  private func openControls() {
+    openControls()
+    let examples = app.buttons["Examples"].firstMatch
+    if examples.waitForExistence(timeout: 10) { examples.tap() }
+  }
+
+  /// Scrolls until `element` is on screen and clear of the floating tab bar, which sits over the
+  /// bottom of the screen and would take a tap meant for something under it.
+  private func reveal(_ element: XCUIElement) {
+    let screen = app.windows.firstMatch.frame
+    for _ in 0..<16 {
+      guard element.exists else { app.swipeUp(); continue }
+      let frame = element.frame
+      if frame.maxY > screen.maxY - 140 {
+        app.swipeUp(velocity: .slow)
+      } else if frame.minY < screen.minY + 120 {
+        app.swipeDown(velocity: .slow)
+      } else {
+        return
+      }
+    }
+  }
+
   func testSwitch() throws {
-    app.activate()
+    openControls()
     let controlled = app.switches["controlled switch"]
     XCTAssertTrue(controlled.waitForExistence(timeout: 20), "the Controls screen did not show")
 
@@ -57,7 +82,7 @@ final class NitroNativeControlsProbe: XCTestCase {
   }
 
   func testProgressSliderSegments() throws {
-    app.activate()
+    openControls()
     // The slider is an adjustable accessibility element, which XCUITest reports as `Other`.
     let slider = app.descendants(matching: .any)["level slider"]
     guard slider.waitForExistence(timeout: 20) else {
@@ -67,17 +92,20 @@ final class NitroNativeControlsProbe: XCTestCase {
       XCTFail("no 'level slider' slider")
       return
     }
-    for _ in 0..<4 where !slider.isHittable { app.swipeUp() }
+    reveal(slider)
     let resizing = app.descendants(matching: .any)["resizing segments"]
     let progress = app.descendants(matching: .any)["linear progress"]
     print("PROBE start: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress)) progressFrame=\(progress.frame)")
-    slider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+    // SwiftUI's slider doesn't jump to a tap on its track: drag the thumb, at 0.25, to 0.8.
+    let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
+    thumb.press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
     sleep(1)
     print("PROBE after adjust: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress))")
     let disabledSlider = app.descendants(matching: .any)["disabled slider"]
     print("PROBE disabled slider enabled=\(disabledSlider.isEnabled) value=\(value(disabledSlider))")
 
     print("PROBE segments before: '\(label(containing: "segment:"))' resizingFrame=\(resizing.frame)")
+    reveal(resizing)
     app.buttons["Long labels"].firstMatch.tap()
     sleep(1)
     print("PROBE segments after: '\(label(containing: "segment:"))' resizingFrame=\(resizing.frame)")
@@ -89,27 +117,31 @@ final class NitroNativeControlsProbe: XCTestCase {
   }
 
   func testCheckbox() throws {
-    app.activate()
+    openControls()
     let controlled = app.descendants(matching: .any)["accept checkbox"]
     XCTAssertTrue(controlled.waitForExistence(timeout: 20), "the Controls screen did not show")
-    for _ in 0..<6 where !app.descendants(matching: .any)["growing checkbox"].isHittable { app.swipeUp() }
     let growing = app.descendants(matching: .any)["growing checkbox"]
+    reveal(growing)
     let report = { (step: String) in
       print("PROBE \(step): accept=\(self.value(controlled)) text='\(self.label(containing: "accepted:"))' growing=\(self.value(growing)) growingFrame=\(growing.frame)")
     }
     report("start")
+    reveal(controlled)
     controlled.tap()
     sleep(1)
     report("after accept tap")
+    reveal(growing)
     growing.tap()
     sleep(1)
     report("after growing tap")
     let disabled = app.descendants(matching: .any)["disabled checkbox"]
+    reveal(disabled)
     print("PROBE disabled before=\(value(disabled)) enabled=\(disabled.isEnabled)")
     disabled.tap()
     sleep(1)
     print("PROBE disabled after=\(value(disabled))")
     let square = app.descendants(matching: .any)["square checkbox"]
+    reveal(square)
     print("PROBE square before=\(value(square)) frame=\(square.frame)")
     square.tap()
     sleep(1)
@@ -117,14 +149,15 @@ final class NitroNativeControlsProbe: XCTestCase {
   }
 
   func testTextField() throws {
-    app.activate()
+    openControls()
     let name = app.textFields["name field"]
     XCTAssertTrue(name.waitForExistence(timeout: 20), "the Controls screen did not show")
-    for _ in 0..<8 where !app.descendants(matching: .any)["readonly field"].isHittable { app.swipeUp() }
+    reveal(name)
     let notes = app.textViews["notes field"]
     let short = app.textFields["short field"]
     print("PROBE start: '\(label(containing: "name:"))' notesFrame=\(notes.frame) keyboard=\(app.keyboards.count)")
 
+    reveal(app.staticTexts["Focus the name field"])
     app.staticTexts["Focus the name field"].tap()
     sleep(1)
     print("PROBE after focus button: '\(label(containing: "name:"))' keyboard=\(app.keyboards.count)")
@@ -132,11 +165,13 @@ final class NitroNativeControlsProbe: XCTestCase {
     sleep(1)
     print("PROBE after typing: '\(label(containing: "name:"))' field=\(value(name)) keyboard=\(app.keyboards.count)")
 
+    reveal(short)
     short.tap()
     short.typeText("abcdefgh")
     sleep(1)
     print("PROBE short field=\(value(short))")
 
+    reveal(notes)
     notes.tap()
     notes.typeText("one\ntwo\nthree\nfour")
     sleep(1)
@@ -146,10 +181,10 @@ final class NitroNativeControlsProbe: XCTestCase {
   }
 
   func testPicker() throws {
-    app.activate()
+    openControls()
     let fruit = app.descendants(matching: .any)["fruit picker"]
     XCTAssertTrue(fruit.waitForExistence(timeout: 20), "the Controls screen did not show")
-    for _ in 0..<12 where !app.descendants(matching: .any)["day picker"].isHittable { app.swipeUp() }
+    reveal(fruit)
     print("PROBE start: '\(label(containing: "fruit:"))' type=\(fruit.elementType.rawValue) frame=\(fruit.frame) value=\(value(fruit))")
     fruit.tap()
     sleep(1)
@@ -160,7 +195,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     print("PROBE after pick: '\(label(containing: "fruit:"))' frame=\(fruit.frame) value=\(value(fruit))")
     let small = app.buttons["Small"].firstMatch
     print("PROBE radio small exists=\(small.exists) selected=\(small.exists && small.isSelected)")
-    if small.exists { small.tap() }
+    if small.exists { reveal(small); small.tap() }
     sleep(1)
     print("PROBE radio after tap: small selected=\(small.exists && small.isSelected)")
     let day = app.descendants(matching: .any)["day picker"]
