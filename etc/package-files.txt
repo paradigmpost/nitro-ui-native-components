@@ -2,6 +2,7 @@ CHANGELOG.md
 LICENSE
 NOTICE
 NitroUi.podspec
+Package.swift
 README.md
 android/CMakeLists.txt
 android/build.gradle
@@ -75,7 +76,10 @@ cpp/NitroUiScrollShadow.hpp
 cpp/NitroUiSizingEngine.cpp
 cpp/NitroUiSizingEngine.hpp
 cpp/NitroUiSystemImages.hpp
+cpp/apple/NitroUiDeclaredFallbacksLoader.mm
+cpp/apple/NitroUiSystemImages.mm
 cpp/core/NitroUiClock.hpp
+cpp/core/NitroUiNative.cpp
 cpp/core/NitroUiPerf.hpp
 cpp/core/NitroUiSizing.hpp
 ios/components/BottomSheet/HybridNitroUiBottomSheet.swift
@@ -112,14 +116,13 @@ ios/components/TextField/NitroUiTextLimit.swift
 ios/components/Tooltip/HybridNitroUiTooltip.swift
 ios/core/NitroSwiftUIHost.swift
 ios/core/NitroUIContent.swift
+ios/core/NitroUiCallbacks.swift
 ios/core/NitroUiDeclaredFallbacks.swift
-ios/core/NitroUiDeclaredFallbacksLoader.m
 ios/core/NitroUiMainThread.swift
 ios/core/NitroUiModel.swift
 ios/core/NitroUiPresentation.swift
 ios/core/NitroUiPresenterChain.swift
 ios/core/NitroUiPressTravel.swift
-ios/core/NitroUiSystemImages.mm
 ios/core/UIColor+NitroUiColor.swift
 lib/module/MaterialTheme.js
 lib/module/MaterialTheme.js.map
@@ -1206,6 +1209,7 @@ nitrogen/generated/shared/javascript/NitroUiTextField.d.cts
 nitrogen/generated/shared/javascript/NitroUiTooltip.cjs
 nitrogen/generated/shared/javascript/NitroUiTooltip.d.cts
 package.json
+react-native.config.js
 src/MaterialTheme.ts
 src/NitroUiCore.nitro.ts
 src/NitroUiCore.ts
