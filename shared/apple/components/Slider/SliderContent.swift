@@ -4,6 +4,78 @@ import Combine
 import SwiftUI
 import UIKit
 
+/// `CADisplayLink` retains its target, so the target is this proxy, which holds the pump
+/// weakly: a link that outlived its control must not keep the model and the view alive.
+private final class NitroUiFrameProxy: NSObject {
+  private weak var pump: NitroUiFramePump?
+
+  init(_ pump: NitroUiFramePump) {
+    self.pump = pump
+  }
+
+  @objc func tick() {
+    pump?.deliverFrame()
+  }
+}
+
+/// Emits at most one `onValueChange` per display frame: touches sample faster than the
+/// display draws, and every event is a JS call, a render and a props commit. The link exists
+/// only while a drag is in flight.
+///
+/// It is scheduled for `.common` run loop modes: during a drag the run loop is in
+/// `UITrackingRunLoopMode`, where a `.default` link does not fire.
+private final class NitroUiFramePump {
+  var onFrame: (() -> Void)?
+
+  private var link: CADisplayLink?
+  private var proxy: NitroUiFrameProxy?
+  /// Whether the link is scheduled, copied behind a lock so it can be read off the main
+  /// thread; `link` itself is main-thread-only.
+  private var armed = false
+  private let armedLock = NSLock()
+
+  func start() {
+    guard link == nil else { return }
+    let proxy = NitroUiFrameProxy(self)
+    let link = CADisplayLink(target: proxy, selector: #selector(NitroUiFrameProxy.tick))
+    link.add(to: .main, forMode: .common)
+    self.proxy = proxy
+    self.link = link
+    setArmed(true)
+  }
+
+  /// Whether a display link is scheduled for this control. The link is kept for the whole
+  /// drag rather than armed per sample.
+  var isArmed: Bool {
+    armedLock.lock()
+    defer { armedLock.unlock() }
+    return armed
+  }
+
+  func stop() {
+    link?.invalidate()
+    link = nil
+    proxy = nil
+    setArmed(false)
+  }
+
+  fileprivate func deliverFrame() {
+    onFrame?()
+  }
+
+  private func setArmed(_ value: Bool) {
+    armedLock.lock()
+    defer { armedLock.unlock() }
+    armed = value
+  }
+
+  deinit {
+    // The link retains the proxy, not the pump, so this can run while a link is still
+    // ticking.
+    link?.invalidate()
+  }
+}
+
 final class SliderModel: NitroUiModel {
   var state = NitroUiControlledValue<Double>(displayed: 0)
   var minimumValue = 0.0

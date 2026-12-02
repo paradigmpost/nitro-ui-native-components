@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
-import com.facebook.react.views.imagehelper.ResourceDrawableIdHelper
 import com.margelo.nitro.nitroui.core.NitroUiIcons
 import java.net.HttpURLConnection
 import java.util.Collections
@@ -315,7 +314,7 @@ internal fun loadIconArtwork(
   if (normalizedName.isEmpty()) {
     return NitroUiIconContent.Absent
   }
-  val resId = ResourceDrawableIdHelper.getResourceDrawableId(context, normalizedName)
+  val resId = NitroUiDrawables.resourceId(context, normalizedName)
   if (resId == 0) {
     if (NitroUiIconNames.shouldWarn(normalizedName)) {
       Log.w(
@@ -399,7 +398,7 @@ private fun loadIconBitmap(
   NitroUiIconBitmaps.get(resId)?.let { return it }
   val drawable =
     try {
-      ResourceDrawableIdHelper.getResourceDrawable(context, name)
+      NitroUiDrawables.drawable(context, name)
     } catch (error: Throwable) {
       // A layer-list, an adaptive icon or a malformed vector throws here instead of
       // returning null.
