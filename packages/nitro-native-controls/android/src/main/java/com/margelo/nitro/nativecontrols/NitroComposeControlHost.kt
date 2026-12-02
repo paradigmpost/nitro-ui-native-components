@@ -103,6 +103,16 @@ class NitroComposeControlHost<M : NitroUiModel>(
     }
   }
 
+  /**
+   * Compose asks for a layout when its content may be another size, as a multiline field's is while
+   * it is typed in. Nothing else would tell NitroUI's layout, so check the size after the frame.
+   * `FrameLayout`'s constructor calls this before this class's fields exist; it isn't attached then.
+   */
+  override fun requestLayout() {
+    super.requestLayout()
+    if (isAttachedToWindow) noteSizeMayHaveChanged()
+  }
+
   override fun onDetachedFromWindow() {
     onWindowChange?.invoke(false)
     super.onDetachedFromWindow()

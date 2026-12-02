@@ -1,8 +1,8 @@
 // A screen for NitroUI's example app that exercises nitro-native-controls. scripts/sync-to-nitro-ui.sh
 // copies it in; it is not part of the package.
-import { useState, type ReactNode } from 'react'
-import { ScrollView, ScrollViewContent, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Checkbox, Progress, SegmentedControl, Slider, Switch } from 'nitro-native-controls'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets } from 'nitro-ui-renderer'
+import { Checkbox, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -23,6 +23,15 @@ export function ControlsScreen() {
   const longOptions = segment === 2
   const [accepted, setAccepted] = useState(false)
   const [grown, setGrown] = useState(false)
+  const [name, setName] = useState('')
+  const [nameFocused, setNameFocused] = useState(false)
+  const [submitted, setSubmitted] = useState('')
+  const nameField = useRef<TextFieldRef>(null)
+  const focusName = useMemo(() => {
+    const gesture = new TapGestureRecognizer()
+    gesture.onTap = () => nameField.current?.focus()
+    return [gesture]
+  }, [])
 
   return (
     <ScrollView layout={{ flex: 1 }} contentInsetAdjustmentBehavior="never">
@@ -108,7 +117,35 @@ export function ControlsScreen() {
           />
           <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
         </View>
-        <View layout={{ height: 120 }} />
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>TextField</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`name: '${name}' focused: ${nameFocused} submitted: '${submitted}'`}</Text>
+        <TextField
+          ref={nameField}
+          value={name}
+          onChangeText={setName}
+          onFocus={() => setNameFocused(true)}
+          onBlur={() => setNameFocused(false)}
+          onSubmitEditing={setSubmitted}
+          placeholder="Name"
+          returnKeyType="done"
+          autoCorrect={false}
+          accessibilityLabel="name field"
+          layout={{ marginTop: 8 }}
+        />
+        <View
+          gestureRecognizers={focusName}
+          style={{ background: '#e0e7ff', cornerRadius: 8 }}
+          layout={{ marginTop: 8, padding: 10, alignSelf: 'flex-start' }}
+        >
+          <Text fontSize={15}>Focus the name field</Text>
+        </View>
+        <TextField maxLength={5} placeholder="At most 5 characters" accessibilityLabel="short field" layout={{ marginTop: 8 }} />
+        <TextField secureTextEntry placeholder="Password" accessibilityLabel="password field" layout={{ marginTop: 8 }} />
+        <TextField multiline placeholder="Multiline: grows as you type" accessibilityLabel="notes field" layout={{ marginTop: 8 }} />
+        <View style={{ background: '#e5484d' }} layout={{ height: 6, marginTop: 0 }} />
+        <TextField editable={false} defaultValue="Not editable" accessibilityLabel="readonly field" layout={{ marginTop: 8 }} />
+        <View layout={{ height: 320 }} />
       </ScrollViewContent>
     </ScrollView>
   )

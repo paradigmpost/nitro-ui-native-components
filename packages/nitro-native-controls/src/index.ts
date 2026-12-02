@@ -3,3 +3,4 @@ export { Progress, type ProgressProps, type ProgressVariant, type ProgressAppear
 export { Slider, type SliderProps } from './Slider'
 export { SegmentedControl, type SegmentedControlProps, type SegmentedControlChange } from './SegmentedControl'
 export { Checkbox, type CheckboxProps, type CheckboxIosStyle } from './Checkbox'
+export { TextField, type TextFieldProps, type TextFieldRef, type TextFieldKeyboardType, type TextFieldAutoCapitalize, type TextFieldReturnKeyType } from './TextField'

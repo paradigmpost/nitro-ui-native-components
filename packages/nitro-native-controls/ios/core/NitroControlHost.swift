@@ -91,6 +91,16 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
     markLayoutDirty()
   }
 
+  /// Asks JS for a commit, which runs layout. Set from the view's `onNativeSizeChange`.
+  var onSizeChange: (() -> Void)?
+
+  /// The size may have changed outside a commit, as a multiline field's does while typing: mark
+  /// the node dirty and ask JS for a layout. Inside a commit, `noteSizeMayHaveChanged()` is enough.
+  func requestRelayout() {
+    markLayoutDirty()
+    onSizeChange?()
+  }
+
   // MARK: - Measuring
 
   /// The control's size for NitroUI's layout, which calls this synchronously on the main thread.
