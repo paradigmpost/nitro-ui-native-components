@@ -112,22 +112,13 @@ now finds drawables itself instead of using React Native's `ResourceDrawableIdHe
   (`NitroComposeControlHost.noteSizeMayHaveChanged`). If the size moved, it marks the layout node
   dirty and asks JS for a commit.
 
-**iOS: builds, not yet run.** NitroUI's example builds on the Mac with all four controls (Xcode
-27.0). The probe for the new controls (`testProgressSliderSegments` in
-`packages/nitro-native-controls/example/NitroNativeControlsProbe.swift`) is committed but hasn't
-run: the Mac went offline. Once it's back:
+**Verified on iOS** (Mac simulator, XCUITest probes with real taps, typing and drags, in
+`packages/nitro-native-controls/example/NitroNativeControlsProbe.swift`):
 
-```sh
-# on Linux, in react-native-nitro-ui
-git push mac feat/nitro-ui
-# on the Mac
-cd ~/git/paradigmpost/react-native-nitro-ui && git fetch && git reset --hard origin/feat/nitro-ui
-packages/nitro-native-controls/scripts/sync-to-nitro-ui.sh ~/git/paradigmpost/nitro-ui
-cd ~/git/paradigmpost/nitro-ui && bun run packages/nitro-ui-cli/src/cli.ts ios --root apps/example
-# with the dev server running
-cd ~/git/paradigmpost/react-native-nitro-ui && \
-  PROBE_TEST=testProgressSliderSegments packages/nitro-native-controls/scripts/run-ui-probe.sh 5EE8FEDF-6A67-41EC-8163-2D987541A740
-```
+- Progress draws at 25% and follows the Slider. Dragging the Slider's thumb sets 0.75, on its 0.25
+  steps. The disabled Slider is disabled at 0.5.
+- Picking "Long labels" sets segment 2. The second SegmentedControl widens from 64 to 340 pt and
+  stays between its bars.
 
 **NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, on `v0.2.1`,
 three commits, 11 files):
@@ -144,6 +135,111 @@ three commits, 11 files):
 
 The alternative is older Compose and Material 3, which needs no NitroUI change but would draw the
 controls differently from react-native-nitro-ui.
+
+## Checkbox, TextField, Picker, DatePicker, Menu, ContextMenu and Dialog
+
+All 11 playground components now run in NitroUI's example app on Android, with real input.
+`packages/nitro-native-controls/example/ControlsScreen.tsx` has a row for each. The red bars on
+either side of a control show its measured box.
+
+**What sharing took, beyond moving files.** Where a React Native host class held UI or logic, the
+logic moved into a shared class the host delegates to: `PickerUi`, `DatePickerUi` and `MenuUi`
+(Compose state and composables), and `ContextMenuController` and `DialogController` (UIKit
+interaction and presentation). Generated Nitro types stay out of shared code. Menu rows and dialog
+actions are read into `MenuRowData` and `DialogActionData`, and each host maps its own generated
+type into them. Shared Kotlin finds the library's drawables by name: in NitroUI it compiles into the
+runtime library, whose `R` is in another package. The React Native library still compiles, and its
+221 Android unit tests pass.
+
+**Verified on Android:**
+
+- **Checkbox:** a controlled checkbox reports to JS; the uncontrolled one toggles; the disabled one
+  ignores taps. A label that grows when checked widens the control.
+- **TextField:** `focus()` through a ref opens the keyboard. Typing reaches JS, return submits and
+  blurs, and `maxLength` cuts at 5. A multiline field grows line by line while typing, with no
+  React commit behind it. On Android this works because Compose's `requestLayout` on the host now
+  triggers the post-frame size check. `autoCorrect={false}` reaches the IME as `NO_SUGGESTIONS`.
+- **Picker:** the dropdown opens in a popup window anchored to the field, and a pick reaches JS.
+  The radio group and the wheel work.
+- **DatePicker:** a pick on the inline calendar reaches JS. The compact date and time fields open
+  Material's dialogs in their own windows, and OK reports the new instant.
+- **Menu:** opens in a popup with plain rows, a checked submenu group and a destructive section.
+  `onOpen`, `onClose` and `onSelect` reach JS. The split button runs its primary action, and its
+  chevron opens the menu.
+- **ContextMenu:** a container NitroUI lays the children out in. A tap on a child still counts. A
+  long press opens the menu at the finger, and the child's press is cancelled. A pick reaches JS.
+- **AlertDialog and ConfirmationDialog:** each opens in its own window. A choice reports the action,
+  then the close. The back gesture closes it without reporting an action.
+
+**Verified on iOS** (the same probes):
+
+- **Checkbox:** the controlled checkbox reports to JS. The uncontrolled square one toggles, and the
+  disabled one doesn't. The growing label widens the control from 74 to 295 pt.
+- **TextField:** the ref's `focus()` raises the keyboard. Typing "hello" and return reaches JS,
+  submits and blurs. `maxLength` keeps "abcde". The multiline field grows from 22 to 88 pt over four
+  lines, and the field under it moves down. This works through `requestRelayout`, with no commit
+  behind the size change.
+- **Picker:** the menu opens with the three options, and the current one is selected. A pick
+  reaches JS, and the picker widens from 97 to 226 pt for the longer title.
+- **DatePicker:** the compact field opens its popover from the containing view controller. Picking
+  the 24th reaches JS. **This settles the containment assumption on iOS.**
+- **Menu:** opens with its rows and SF Symbols, and a pick reaches JS.
+- **ContextMenu:** a long press opens UIKit's menu (`onOpen`), and the card's tap isn't counted. A
+  pick reaches JS, then the close.
+- **AlertDialog and ConfirmationDialog:** each opens in a window of its own above the app's.
+  "Discard" and "Mail" report the action, then the close.
+- **The inline DatePicker** ends above the heading under it (calendar bottom at 421.7 pt, heading
+  at 454.3 pt).
+
+**Found on iOS and fixed:**
+
+- **The inline DatePicker was measured short** and drew about 70 pt over the controls below it. A
+  graphical `DatePicker` settles at another height once it is laid out in its box and in a window,
+  and NitroUI has no way to notice. `NitroControlHost` now measures again on the next turn after a
+  new box or a window. If the size moved, it asks for a layout, as react-native-nitro-ui's host does
+  after `layoutSubviews`.
+- **The confirmation sheet opened off screen.** The dialog's anchor was `position: 'absolute'` with
+  no insets, which puts it at the parent's origin: here, the top of a scrolled list. On iOS 27 an
+  action sheet with a source is presented as a popover pointing at that source. The anchor is now a
+  0×0 view in flow, where the dialog is declared.
+
+**Not verified on iOS:** the radio and wheel Pickers, which render but have no probe, and
+DatePicker's wheel variant.
+
+**Test-harness lessons** (all handled in the probe and `verify-ios.sh`):
+
+- SwiftUI's slider doesn't jump to a tapped point; drag its thumb.
+- An adjustable element is reported to XCUITest as `Other`, not `Slider`, as in
+  react-native-nitro-ui's own tests.
+- NitroUI's floating tab bar takes taps meant for content under it. `reveal()` scrolls targets
+  clear of it.
+- A focused field keeps the keyboard up into the next test, so each probe relaunches the app.
+- `xcodebuild` can stay up after a test has reported, re-resolving the package graph indefinitely.
+  The script ends it once the result line is in.
+
+**To rerun on the Mac** (after `git push mac feat/nitro-ui` on Linux). The script syncs the package
+into the NitroUI checkout, restarts its dev server and builds the app. It then runs each named probe
+from react-native-nitro-ui's UI-test target:
+
+```sh
+cd ~/git/paradigmpost/react-native-nitro-ui && git fetch && git reset --hard origin/feat/nitro-ui
+packages/nitro-native-controls/scripts/verify-ios.sh ~/git/paradigmpost/nitro-ui 5EE8FEDF-6A67-41EC-8163-2D987541A740 \
+  testSwitch testProgressSliderSegments testCheckbox testTextField testPicker testPresentations
+```
+
+It restarts the dev server every time on purpose. A server started before a spec was added serves
+a bundle that imports the missing module. On Android that shows as "'import' statement requires
+module mode"; on iOS the screen stays black with "1 Error".
+
+**Assumptions this settled:**
+
+- **Presenting from NitroUI works on Android.** Compose popups and dialogs take the host's window
+  token and draw in windows of their own, as they do under React Native.
+- **NitroUI tells a removed view nothing.** Its `View` spec has no teardown call. So presentations
+  close when their host leaves the window: `onWindowChange` on both hosts, and on Android the
+  composition is disposed on detach.
+- **Containers work.** A `NitroViewGroup` subclass takes children from NitroUI. Each child's tag
+  must hold a `ViewState`, so the menu's Compose host carries an unbound one with a 0×0 frame.
 
 ## Open questions
 
