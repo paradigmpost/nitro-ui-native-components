@@ -9,8 +9,6 @@
 #include <NitroModules/Null.hpp>
 #ifdef ANDROID
 #include <fbjni/fbjni.h>
-#else
-#include <NitroModules/SwiftConverter+String.hpp>
 #endif
 
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
@@ -133,8 +131,13 @@ namespace margelo::nitro::nitroui {
       return value->toStdString();
     }
 #else
-    inline std::string sizingKeyOf(const swift::String& value) {
-      return nitro::SwiftConverter<std::string>::fromSwift(value);
+    // A `swift::String`. A template, so the conversion is looked up where the generated
+    // component header uses it: this header is included before the module's Swift header,
+    // which declares `swift::String`. The cast is the one Nitro's own converter uses.
+    template <typename TSwiftString>
+      requires(!std::is_same_v<TSwiftString, std::string>)
+    inline std::string sizingKeyOf(const TSwiftString& value) {
+      return static_cast<std::string>(value);
     }
 #endif
 
