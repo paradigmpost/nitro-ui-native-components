@@ -10,6 +10,9 @@ android {
   }
   // The models and Compose content shared with react-native-nitro-ui.
   sourceSets.main.java.srcDirs += [new File(packageDirectory, "shared/android/src/main/java")]
+  // Their drawables. Shared code finds them by name (`nitroUiDrawable`): in NitroUI they build into
+  // the runtime library, whose `R` is not in shared code's package.
+  sourceSets.main.res.srcDirs += [new File(packageDirectory, "shared/android/src/main/res")]
 }
 
 dependencies {

@@ -89,63 +89,6 @@ internal sealed class MenuEntry {
   ) : MenuEntry()
 }
 
-/**
- * Children name their parent in `parentId` and are drawn by it. A submenu becomes a group
- * titled with its own title; an unknown `kind` draws nothing.
- */
-internal fun parseMenuRows(rows: Array<NitroUiMenuRow>): List<MenuEntry> {
-  val children = HashMap<String, MutableList<MenuActionItem>>()
-
-  fun toAction(row: NitroUiMenuRow): MenuActionItem =
-    MenuActionItem(
-      id = row.id,
-      title = row.title,
-      disabled = row.disabled,
-      destructive = row.destructive,
-      subtitle = row.subtitle?.asSecondOrNull()?.ifEmpty { null },
-      checked = row.checked?.asFirstOrNull(),
-      androidIcon = row.androidIcon?.asSecondOrNull(),
-    )
-
-  for (row in rows) {
-    val parentId = row.parentId?.asSecondOrNull() ?: continue
-    children.getOrPut(parentId) { mutableListOf() }.add(toAction(row))
-  }
-
-  val entries = ArrayList<MenuEntry>(rows.size)
-  for (row in rows) {
-    // Children are drawn by their parent, never on their own.
-    if (row.parentId?.asSecondOrNull() != null) {
-      continue
-    }
-    when (row.kind) {
-      "action" -> entries.add(MenuEntry.Action(toAction(row)))
-      "submenu" ->
-        entries.add(
-          MenuEntry.Submenu(
-            MenuSubmenuItem(
-              id = row.id,
-              title = row.title,
-              items = children[row.id] ?: emptyList(),
-            )
-          )
-        )
-      "section" ->
-        entries.add(
-          MenuEntry.Section(
-            MenuSectionItem(
-              id = row.id,
-              title = row.title.ifEmpty { null },
-              items = children[row.id] ?: emptyList(),
-            )
-          )
-        )
-      else -> Unit
-    }
-  }
-  return entries
-}
-
 /** One Material menu group: a surface of its own, with an optional label over its rows. */
 internal data class MenuGroupItem(
   /** Stable within one menu: the section's or submenu's id, or `actions:<n>`. */
@@ -272,7 +215,7 @@ internal fun MenuRowIcon(content: NitroUiIconContent) {
 /** The leading check of a checked row, shared with Picker. One lambda for the process. */
 internal val MenuLeadingCheck: @Composable () -> Unit = {
   Icon(
-    imageVector = nitroUiIcon(R.drawable.nitroui_check),
+    imageVector = nitroUiIcon(nitroUiDrawable("nitroui_check")),
     contentDescription = null,
     modifier = Modifier.size(MenuDefaults.LeadingIconSize),
   )

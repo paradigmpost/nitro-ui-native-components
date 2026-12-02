@@ -54,6 +54,7 @@ android {
   sourceSets {
     main {
       java.srcDirs += ["../shared/android/src/main/java"]
+      res.srcDirs += ["../shared/android/src/main/res"]
     }
   }
 
