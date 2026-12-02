@@ -184,9 +184,9 @@ final class HybridNitroUiChip: HybridNitroUiChipSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: ChipModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // A chip presents nothing, so it needs no view-controller containment.
@@ -334,14 +334,22 @@ final class HybridNitroUiChip: HybridNitroUiChipSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onSelectedChange: ((Bool, Double) -> Void)? {
-    get { model.onSelectedChange }
-    set { model.onSelectedChange = newValue }
+  private var onSelectedChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onSelectedChange: (any Callback<(Bool, Double), Void>)? {
+    get { onSelectedChangeCallback }
+    set {
+      onSelectedChangeCallback = newValue
+      model.onSelectedChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onPress: (() -> Void)? {
-    get { model.onPress }
-    set { model.onPress = newValue }
+  private var onPressCallback: (any Callback<(), Void>)?
+  var onPress: (any Callback<(), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      model.onPress = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

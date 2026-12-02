@@ -123,9 +123,9 @@ final class HybridNitroUiSwitch: HybridNitroUiSwitchSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: SwitchModel())
-    super.init()
+    try super.init()
     // Containment is only for controls that present UI.
     host.needsContainment = false
     host.wantsContentSize = true
@@ -256,9 +256,13 @@ final class HybridNitroUiSwitch: HybridNitroUiSwitchSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((Bool, Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onValueChange: (any Callback<(Bool, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

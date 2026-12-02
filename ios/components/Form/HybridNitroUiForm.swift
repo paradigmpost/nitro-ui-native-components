@@ -138,8 +138,8 @@ final class HybridNitroUiForm: HybridNitroUiFormSpec, RecyclableView {
   /// Whether an earlier mount put content in this list; a later mount then owes a top reset.
   private var hasCarriedContent = false
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     holding.owner = self
     holding.onChildMount = { [weak self] view, index in self?.sectionMounted(view, at: index) }
     holding.onChildUnmount = { [weak self] view in self?.sectionUnmounted(view) }
@@ -164,19 +164,31 @@ final class HybridNitroUiForm: HybridNitroUiFormSpec, RecyclableView {
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onContentBox: ((_ width: Double) -> Void)? {
-    get { contentBox }
-    set { contentBox = newValue }
+  private var onContentBoxCallback: (any Callback<(Double), Void>)?
+  var onContentBox: (any Callback<(Double), Void>)? {
+    get { onContentBoxCallback }
+    set {
+      onContentBoxCallback = newValue
+      contentBox = nitroUiFunction(newValue)
+    }
   }
 
-  var onContentOffset: ((_ y: Double) -> Void)? {
-    get { scrollOffsetReport }
-    set { scrollOffsetReport = newValue }
+  private var onContentOffsetCallback: (any Callback<(Double), Void>)?
+  var onContentOffset: (any Callback<(Double), Void>)? {
+    get { onContentOffsetCallback }
+    set {
+      onContentOffsetCallback = newValue
+      scrollOffsetReport = nitroUiFunction(newValue)
+    }
   }
 
-  var onImeInset: ((_ inset: Double) -> Void)? {
-    get { imeInset }
-    set { imeInset = newValue }
+  private var onImeInsetCallback: (any Callback<(Double), Void>)?
+  var onImeInset: (any Callback<(Double), Void>)? {
+    get { onImeInsetCallback }
+    set {
+      onImeInsetCallback = newValue
+      imeInset = nitroUiFunction(newValue)
+    }
   }
 
   var nuiContentOffsetY: Double {

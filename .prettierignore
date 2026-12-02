@@ -10,6 +10,8 @@ coverage
 docs
 AGENTS.md
 example/ios/Pods
+# Written by `react-native spm` on every run.
+example/ios/NitroUiExample.xcodeproj/.spm-injected.json
 example/ios/build
 example/android
 android/build

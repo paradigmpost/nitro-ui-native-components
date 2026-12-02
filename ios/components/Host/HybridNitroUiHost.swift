@@ -8,8 +8,8 @@ final class HybridNitroUiHost: HybridNitroUiHostSpec {
   /// A plain container. No hosting controller, no sizing, no containment.
   let view: UIView = UIView()
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     // RN lays a container's children out; this view draws nothing.
     view.isUserInteractionEnabled = true
   }

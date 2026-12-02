@@ -187,8 +187,8 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
   /// Reports built (main thread).
   private var reportSeq = 0
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     menuDelegate.owner = self
     content.onSuperview = { [weak self] superview in
       self?.attach(to: superview)
@@ -235,19 +235,31 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onSelect: ((_ id: String) -> Void)? {
-    get { select }
-    set { select = newValue }
+  private var onSelectCallback: (any Callback<(String), Void>)?
+  var onSelect: (any Callback<(String), Void>)? {
+    get { onSelectCallback }
+    set {
+      onSelectCallback = newValue
+      select = nitroUiFunction(newValue)
+    }
   }
 
-  var onOpen: (() -> Void)? {
-    get { open }
-    set { open = newValue }
+  private var onOpenCallback: (any Callback<(), Void>)?
+  var onOpen: (any Callback<(), Void>)? {
+    get { onOpenCallback }
+    set {
+      onOpenCallback = newValue
+      open = nitroUiFunction(newValue)
+    }
   }
 
-  var onClose: (() -> Void)? {
-    get { close }
-    set { close = newValue }
+  private var onCloseCallback: (any Callback<(), Void>)?
+  var onClose: (any Callback<(), Void>)? {
+    get { onCloseCallback }
+    set {
+      onCloseCallback = newValue
+      close = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

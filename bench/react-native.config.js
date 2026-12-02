@@ -14,7 +14,9 @@ module.exports = {
       root: path.join(__dirname, '..'),
       platforms: {
         ios: {},
-        android: {},
+        // Nitro registers its views itself, so there are no codegen component
+        // descriptors to find; this skips the CLI's scan of the repository root.
+        android: { componentDescriptors: [] },
       },
     },
   },

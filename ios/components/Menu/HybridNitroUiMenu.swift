@@ -403,9 +403,9 @@ final class HybridNitroUiMenu: HybridNitroUiMenuSpec, RecyclableView {
   /// In points. Button-sized, because the trigger is a Button's box.
   private static let fallbackSize = (width: 74.0, height: 38.0)
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: MenuModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // A Menu presents something, so its hosting controller needs a view controller to
@@ -566,29 +566,45 @@ final class HybridNitroUiMenu: HybridNitroUiMenuSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onSelect: ((String) -> Void)? {
-    get { model.onSelect }
-    set { model.onSelect = newValue }
+  private var onSelectCallback: (any Callback<(String), Void>)?
+  var onSelect: (any Callback<(String), Void>)? {
+    get { onSelectCallback }
+    set {
+      onSelectCallback = newValue
+      model.onSelect = nitroUiFunction(newValue)
+    }
   }
 
   /// Never called on iOS. SwiftUI's `Menu` has no expansion binding, and the system presents
   /// the menu outside our hosting controller, so nothing here can see it open.
   /// `.onAppear`/`.onDisappear` on the menu's content do not work either: the content's
   /// identity survives the presentation, so appear fires once and disappear never.
-  var onOpen: (() -> Void)? {
-    get { model.onOpen }
-    set { model.onOpen = newValue }
+  private var onOpenCallback: (any Callback<(), Void>)?
+  var onOpen: (any Callback<(), Void>)? {
+    get { onOpenCallback }
+    set {
+      onOpenCallback = newValue
+      model.onOpen = nitroUiFunction(newValue)
+    }
   }
 
   /// Never called on iOS, like `onOpen`.
-  var onClose: (() -> Void)? {
-    get { model.onClose }
-    set { model.onClose = newValue }
+  private var onCloseCallback: (any Callback<(), Void>)?
+  var onClose: (any Callback<(), Void>)? {
+    get { onCloseCallback }
+    set {
+      onCloseCallback = newValue
+      model.onClose = nitroUiFunction(newValue)
+    }
   }
 
-  var primaryAction: (() -> Void)? {
-    get { model.primaryAction }
-    set { model.primaryAction = newValue }
+  private var primaryActionCallback: (any Callback<(), Void>)?
+  var primaryAction: (any Callback<(), Void>)? {
+    get { primaryActionCallback }
+    set {
+      primaryActionCallback = newValue
+      model.primaryAction = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

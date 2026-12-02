@@ -394,9 +394,9 @@ final class HybridNitroUiStepper: HybridNitroUiStepperSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: StepperModel())
-    super.init()
+    try super.init()
     // A stepper presents nothing, so it needs no view-controller containment.
     host.needsContainment = false
     host.wantsContentSize = true
@@ -519,9 +519,13 @@ final class HybridNitroUiStepper: HybridNitroUiStepperSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((Double, Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Double, Double), Void>)?
+  var onValueChange: (any Callback<(Double, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

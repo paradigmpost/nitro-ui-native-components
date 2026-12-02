@@ -202,9 +202,9 @@ final class HybridNitroUiSegmentedControl: HybridNitroUiSegmentedControlSpec, Re
 
   private static let fallbackSize = (width: 165.0, height: 31.0)
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: SegmentedControlModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // A segmented control presents nothing, so it needs no view-controller containment.
@@ -328,9 +328,13 @@ final class HybridNitroUiSegmentedControl: HybridNitroUiSegmentedControlSpec, Re
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((_ index: Double, _ eventCount: Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Double, Double), Void>)?
+  var onValueChange: (any Callback<(Double, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

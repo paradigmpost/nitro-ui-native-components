@@ -486,9 +486,9 @@ final class HybridNitroUiSlider: HybridNitroUiSliderSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: SliderModel())
-    super.init()
+    try super.init()
     host.needsContainment = false
     host.wantsContentSize = true
     host.sizingPolicy = .fillWidth
@@ -623,19 +623,31 @@ final class HybridNitroUiSlider: HybridNitroUiSliderSpec, RecyclableView {
   }
 
   // Callbacks are stored and never mark the host dirty.
-  var onValueChange: ((Double, Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Double, Double), Void>)?
+  var onValueChange: (any Callback<(Double, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onSlidingStart: ((Double, Double) -> Void)? {
-    get { model.onSlidingStart }
-    set { model.onSlidingStart = newValue }
+  private var onSlidingStartCallback: (any Callback<(Double, Double), Void>)?
+  var onSlidingStart: (any Callback<(Double, Double), Void>)? {
+    get { onSlidingStartCallback }
+    set {
+      onSlidingStartCallback = newValue
+      model.onSlidingStart = nitroUiFunction(newValue)
+    }
   }
 
-  var onSlidingComplete: ((Double, Double) -> Void)? {
-    get { model.onSlidingComplete }
-    set { model.onSlidingComplete = newValue }
+  private var onSlidingCompleteCallback: (any Callback<(Double, Double), Void>)?
+  var onSlidingComplete: (any Callback<(Double, Double), Void>)? {
+    get { onSlidingCompleteCallback }
+    set {
+      onSlidingCompleteCallback = newValue
+      model.onSlidingComplete = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

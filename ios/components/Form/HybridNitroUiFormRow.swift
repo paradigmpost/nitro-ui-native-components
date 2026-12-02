@@ -25,8 +25,8 @@ final class HybridNitroUiFormRow: HybridNitroUiFormRowSpec, RecyclableView {
   /// `onPress` calls delivered through the cell. Read by tests.
   private(set) var presses = 0
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     host.owner = self
   }
 
@@ -79,14 +79,22 @@ final class HybridNitroUiFormRow: HybridNitroUiFormRowSpec, RecyclableView {
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onPress: (() -> Void)? {
-    get { press }
-    set { press = newValue }
+  private var onPressCallback: (any Callback<(), Void>)?
+  var onPress: (any Callback<(), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      press = nitroUiFunction(newValue)
+    }
   }
 
-  var onContentBox: ((_ width: Double) -> Void)? {
-    get { contentBox }
-    set { contentBox = newValue }
+  private var onContentBoxCallback: (any Callback<(Double), Void>)?
+  var onContentBox: (any Callback<(Double), Void>)? {
+    get { onContentBoxCallback }
+    set {
+      onContentBoxCallback = newValue
+      contentBox = nitroUiFunction(newValue)
+    }
   }
 
   func afterUpdate() {

@@ -209,9 +209,9 @@ final class HybridNitroUiProgress: HybridNitroUiProgressSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: ProgressModel())
-    super.init()
+    try super.init()
     // Containment is for controls that present UI (menus, pickers); an indicator
     // never does.
     host.needsContainment = false

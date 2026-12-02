@@ -335,8 +335,8 @@ final class HybridNitroUiPopover: HybridNitroUiPopoverSpec, RecyclableView {
   private var report = ""
   private var reportSeq = 0
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     anchor.onWindowChange = { [weak self] hasWindow in
       self?.windowChanged(hasWindow)
     }
@@ -383,14 +383,22 @@ final class HybridNitroUiPopover: HybridNitroUiPopoverSpec, RecyclableView {
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onPresentedChange: ((_ presented: Bool, _ eventCount: Double) -> Void)? {
-    get { presentedChange }
-    set { presentedChange = newValue }
+  private var onPresentedChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onPresentedChange: (any Callback<(Bool, Double), Void>)? {
+    get { onPresentedChangeCallback }
+    set {
+      onPresentedChangeCallback = newValue
+      presentedChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onDismissed: ((_ ended: Bool) -> Void)? {
-    get { dismissed }
-    set { dismissed = newValue }
+  private var onDismissedCallback: (any Callback<(Bool), Void>)?
+  var onDismissed: (any Callback<(Bool), Void>)? {
+    get { onDismissedCallback }
+    set {
+      onDismissedCallback = newValue
+      dismissed = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: Lifecycle

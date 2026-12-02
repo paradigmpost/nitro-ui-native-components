@@ -200,9 +200,9 @@ final class HybridNitroUiPicker: HybridNitroUiPickerSpec, RecyclableView {
   /// its width from its box.
   private static let fallbackSize = (width: 72.0, height: 35.0)
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: PickerModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // A `.menu` Picker shows a popup, and a hosting controller that is nobody's child has no
@@ -353,9 +353,13 @@ final class HybridNitroUiPicker: HybridNitroUiPickerSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((_ index: Double, _ eventCount: Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Double, Double), Void>)?
+  var onValueChange: (any Callback<(Double, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

@@ -24,8 +24,8 @@ final class HybridNitroUiFormSection: HybridNitroUiFormSectionSpec, RecyclableVi
   /// The last `[header, footer, inset, gap]` handed to JavaScript.
   private var reportedMetrics: [Double]?
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     model.hybrid = self
     model.holding = holding
     holding.model = model
@@ -67,14 +67,22 @@ final class HybridNitroUiFormSection: HybridNitroUiFormSectionSpec, RecyclableVi
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onMetrics: ((Double, Double, Double, Double) -> Void)? {
-    get { metrics }
-    set { metrics = newValue }
+  private var onMetricsCallback: (any Callback<(Double, Double, Double, Double), Void>)?
+  var onMetrics: (any Callback<(Double, Double, Double, Double), Void>)? {
+    get { onMetricsCallback }
+    set {
+      onMetricsCallback = newValue
+      metrics = nitroUiFunction(newValue)
+    }
   }
 
-  var onPlacement: ((Double) -> Void)? {
-    get { placement }
-    set { placement = newValue }
+  private var onPlacementCallback: (any Callback<(Double), Void>)?
+  var onPlacement: (any Callback<(Double), Void>)? {
+    get { onPlacementCallback }
+    set {
+      onPlacementCallback = newValue
+      placement = nitroUiFunction(newValue)
+    }
   }
 
   func afterUpdate() {

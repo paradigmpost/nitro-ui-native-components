@@ -249,9 +249,9 @@ final class HybridNitroUiSearchField: HybridNitroUiSearchFieldSpec, RecyclableVi
     keyboardType: "default", autoCapitalize: "none", autoCorrect: true,
     expanded: false, canClear: false, suggestions: "unknown")
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: TextFieldModel())
-    super.init()
+    try super.init()
     // A field presents nothing of its own.
     host.needsContainment = false
     host.wantsContentSize = true
@@ -412,19 +412,31 @@ final class HybridNitroUiSearchField: HybridNitroUiSearchFieldSpec, RecyclableVi
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((String, Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(String, Double), Void>)?
+  var onValueChange: (any Callback<(String, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onFocusChange: ((Bool) -> Void)? {
-    get { model.onFocusChange }
-    set { model.onFocusChange = newValue }
+  private var onFocusChangeCallback: (any Callback<(Bool), Void>)?
+  var onFocusChange: (any Callback<(Bool), Void>)? {
+    get { onFocusChangeCallback }
+    set {
+      onFocusChangeCallback = newValue
+      model.onFocusChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onSubmitEditing: ((String) -> Void)? {
-    get { model.onSubmit }
-    set { model.onSubmit = newValue }
+  private var onSubmitEditingCallback: (any Callback<(String), Void>)?
+  var onSubmitEditing: (any Callback<(String), Void>)? {
+    get { onSubmitEditingCallback }
+    set {
+      onSubmitEditingCallback = newValue
+      model.onSubmit = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - NitroUiTextOwner

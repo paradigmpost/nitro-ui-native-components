@@ -726,9 +726,9 @@ final class HybridNitroUiListItem: HybridNitroUiListItemSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: ListItemModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .fillWidth
     // A row presents nothing, so it needs no view-controller containment.
@@ -874,9 +874,13 @@ final class HybridNitroUiListItem: HybridNitroUiListItemSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onPress: (() -> Void)? {
-    get { model.onPress }
-    set { model.onPress = newValue }
+  private var onPressCallback: (any Callback<(), Void>)?
+  var onPress: (any Callback<(), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      model.onPress = nitroUiFunction(newValue)
+    }
   }
 
   /// A change that may move the height: redraw, and ask the host to measure again.

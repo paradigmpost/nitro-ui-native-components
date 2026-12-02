@@ -349,9 +349,9 @@ final class HybridNitroUiCheckbox: HybridNitroUiCheckboxSpec, RecyclableView {
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: CheckboxModel())
-    super.init()
+    try super.init()
     // A checkbox presents nothing, so it needs no view-controller containment.
     host.needsContainment = false
     host.wantsContentSize = true
@@ -506,9 +506,13 @@ final class HybridNitroUiCheckbox: HybridNitroUiCheckboxSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onCheckedChange: ((Bool, Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onCheckedChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onCheckedChange: (any Callback<(Bool, Double), Void>)? {
+    get { onCheckedChangeCallback }
+    set {
+      onCheckedChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

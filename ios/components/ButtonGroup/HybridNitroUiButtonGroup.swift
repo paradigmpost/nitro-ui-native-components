@@ -755,9 +755,9 @@ final class HybridNitroUiButtonGroup: HybridNitroUiButtonGroupSpec, RecyclableVi
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: ButtonGroupModel())
-    super.init()
+    try super.init()
     // The width is the box's, because overflow can only be decided at the width the row is given:
     // measured unbounded, the row would never overflow and would draw outside its box.
     host.wantsContentSize = true
@@ -961,14 +961,22 @@ final class HybridNitroUiButtonGroup: HybridNitroUiButtonGroupSpec, RecyclableVi
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onPress: ((_ id: String) -> Void)? {
-    get { model.onPress }
-    set { model.onPress = newValue }
+  private var onPressCallback: (any Callback<(String), Void>)?
+  var onPress: (any Callback<(String), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      model.onPress = nitroUiFunction(newValue)
+    }
   }
 
-  var onCheckedChange: ((_ id: String, _ checked: Bool, _ eventCount: Double) -> Void)? {
-    get { model.onCheckedChange }
-    set { model.onCheckedChange = newValue }
+  private var onCheckedChangeCallback: (any Callback<(String, Bool, Double), Void>)?
+  var onCheckedChange: (any Callback<(String, Bool, Double), Void>)? {
+    get { onCheckedChangeCallback }
+    set {
+      onCheckedChangeCallback = newValue
+      model.onCheckedChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

@@ -624,7 +624,7 @@ final class HybridNitroUiDatePicker: HybridNitroUiDatePickerSpec, RecyclableView
   /// varies with the locale; the height does not.
   private static let fallbackSize = (width: 107.0, height: 36.33)
 
-  override init() {
+  override init() throws {
     let host = NitroSwiftUIHost<DatePickerContent>(model: DatePickerModel())
     let model = host.model
     popover = NitroUiDatePickerPresentation(
@@ -633,7 +633,7 @@ final class HybridNitroUiDatePicker: HybridNitroUiDatePickerSpec, RecyclableView
       presenterProvider: { [weak host] in host?.containingViewController }
     )
     self.host = host
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     // `compact`, the default, is intrinsic; the `variant` setter changes the policy for the
     // other two.
@@ -804,9 +804,13 @@ final class HybridNitroUiDatePicker: HybridNitroUiDatePickerSpec, RecyclableView
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onValueChange: ((_ millis: Double, _ eventCount: Double) -> Void)? {
-    get { model.onChange }
-    set { model.onChange = newValue }
+  private var onValueChangeCallback: (any Callback<(Double, Double), Void>)?
+  var onValueChange: (any Callback<(Double, Double), Void>)? {
+    get { onValueChangeCallback }
+    set {
+      onValueChangeCallback = newValue
+      model.onChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

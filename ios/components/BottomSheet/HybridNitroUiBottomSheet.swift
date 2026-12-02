@@ -574,8 +574,8 @@ final class HybridNitroUiBottomSheet: HybridNitroUiBottomSheetSpec, RecyclableVi
   /// larger one.
   private var reportSeq = 0
 
-  override init() {
-    super.init()
+  override init() throws {
+    try super.init()
     anchor.onWindowChange = { [weak self] hasWindow in
       self?.windowChanged(hasWindow)
     }
@@ -644,24 +644,40 @@ final class HybridNitroUiBottomSheet: HybridNitroUiBottomSheetSpec, RecyclableVi
     set { perfInstanceId = newValue.asType(Double.self).map { Int32($0) } ?? nitroUiPerfNoInstance }
   }
 
-  var onPresentedChange: ((_ presented: Bool, _ eventCount: Double) -> Void)? {
-    get { presentedChange }
-    set { presentedChange = newValue }
+  private var onPresentedChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onPresentedChange: (any Callback<(Bool, Double), Void>)? {
+    get { onPresentedChangeCallback }
+    set {
+      onPresentedChangeCallback = newValue
+      presentedChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onDetentChange: ((_ index: Double) -> Void)? {
-    get { detentChange }
-    set { detentChange = newValue }
+  private var onDetentChangeCallback: (any Callback<(Double), Void>)?
+  var onDetentChange: (any Callback<(Double), Void>)? {
+    get { onDetentChangeCallback }
+    set {
+      onDetentChangeCallback = newValue
+      detentChange = nitroUiFunction(newValue)
+    }
   }
 
-  var onDismissed: ((_ ended: Bool) -> Void)? {
-    get { dismissed }
-    set { dismissed = newValue }
+  private var onDismissedCallback: (any Callback<(Bool), Void>)?
+  var onDismissed: (any Callback<(Bool), Void>)? {
+    get { onDismissedCallback }
+    set {
+      onDismissedCallback = newValue
+      dismissed = nitroUiFunction(newValue)
+    }
   }
 
-  var onContentBox: ((_ width: Double, _ height: Double) -> Void)? {
-    get { contentBox }
-    set { contentBox = newValue }
+  private var onContentBoxCallback: (any Callback<(Double, Double), Void>)?
+  var onContentBox: (any Callback<(Double, Double), Void>)? {
+    get { onContentBoxCallback }
+    set {
+      onContentBoxCallback = newValue
+      contentBox = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

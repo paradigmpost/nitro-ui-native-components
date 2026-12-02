@@ -376,9 +376,9 @@ final class HybridNitroUiIconButton: HybridNitroUiIconButtonSpec, RecyclableView
     _ = Self.declaresFallback
   }
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: IconButtonModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // An IconButton presents nothing, so it needs no view-controller containment.
@@ -564,14 +564,22 @@ final class HybridNitroUiIconButton: HybridNitroUiIconButtonSpec, RecyclableView
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onPress: (() -> Void)? {
-    get { model.onPress }
-    set { model.onPress = newValue }
+  private var onPressCallback: (any Callback<(), Void>)?
+  var onPress: (any Callback<(), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      model.onPress = nitroUiFunction(newValue)
+    }
   }
 
-  var onCheckedChange: ((Bool, Double) -> Void)? {
-    get { model.onCheckedChange }
-    set { model.onCheckedChange = newValue }
+  private var onCheckedChangeCallback: (any Callback<(Bool, Double), Void>)?
+  var onCheckedChange: (any Callback<(Bool, Double), Void>)? {
+    get { onCheckedChangeCallback }
+    set {
+      onCheckedChangeCallback = newValue
+      model.onCheckedChange = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle

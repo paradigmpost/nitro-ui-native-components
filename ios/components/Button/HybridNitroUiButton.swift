@@ -208,9 +208,9 @@ final class HybridNitroUiButton: HybridNitroUiButtonSpec, RecyclableView {
   /// SwiftUI paint outside its box.
   private static let fallbackSize = (width: 77.0, height: 35.0)
 
-  override init() {
+  override init() throws {
     host = NitroSwiftUIHost(model: ButtonModel())
-    super.init()
+    try super.init()
     host.wantsContentSize = true
     host.sizingPolicy = .intrinsic
     // A Button presents nothing, so it needs no view-controller containment.
@@ -361,9 +361,13 @@ final class HybridNitroUiButton: HybridNitroUiButtonSpec, RecyclableView {
     set { host.sizingInstanceId = Int64(newValue) }
   }
 
-  var onPress: (() -> Void)? {
-    get { model.onPress }
-    set { model.onPress = newValue }
+  private var onPressCallback: (any Callback<(), Void>)?
+  var onPress: (any Callback<(), Void>)? {
+    get { onPressCallback }
+    set {
+      onPressCallback = newValue
+      model.onPress = nitroUiFunction(newValue)
+    }
   }
 
   // MARK: - Lifecycle
