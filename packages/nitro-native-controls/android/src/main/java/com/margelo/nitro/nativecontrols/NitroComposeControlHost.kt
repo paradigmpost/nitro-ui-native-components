@@ -90,8 +90,23 @@ class NitroComposeControlHost<M : NitroUiModel>(
     }
   }
 
+  // A `ComposeView` throws when it is measured before it has a window ("Cannot locate
+  // windowRecomposer"), and Android measures this view before NitroUI attaches it. NitroUI's layout
+  // decides this view's size anyway, so the Android pass only needs the frame.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    if (!composeView.isAttachedToWindow) {
+      setMeasuredDimension(
+        View.MeasureSpec.getSize(widthMeasureSpec),
+        View.MeasureSpec.getSize(heightMeasureSpec),
+      )
+      return
+    }
+    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+  }
+
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-    // NitroUI sets this view's frame; the content fills it, centred like the React Native host.
+    // NitroUI sets this view's frame; the content fills it.
+    if (!composeView.isAttachedToWindow) return
     val width = right - left
     val height = bottom - top
     composeView.measure(
