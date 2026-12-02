@@ -44,8 +44,7 @@ python3 - "$scheme" <<'PY'
 import sys
 path = sys.argv[1]
 s = open(path).read()
-testable = """      <Testables>
-         <TestableReference
+testable = """         <TestableReference
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
@@ -55,11 +54,8 @@ testable = """      <Testables>
                ReferencedContainer = "container:NitroUiExample.xcodeproj">
             </BuildableReference>
          </TestableReference>
-      </Testables>
 """
-s = s.replace("""      <Testables>
-      </Testables>
-""", testable, 1)
+s = s.replace("      <Testables>\n", "      <Testables>\n" + testable, 1)
 assert "NitroUiExampleUITests.xctest" in s
 open(path, "w").write(s)
 PY
