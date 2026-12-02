@@ -55,7 +55,10 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    guard hostedView.frame != bounds else { return }
     hostedView.frame = bounds
+    // A new box can give the content another fitting size.
+    recheckSize()
   }
 
   /// Called when the host enters (`true`) or leaves (`false`) a window. NitroUI tells a view nothing
@@ -66,6 +69,7 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
     super.didMoveToWindow()
     if window != nil {
       attachToContainerIfNeeded()
+      recheckSize()
     } else {
       detachFromContainer()
     }
@@ -109,7 +113,38 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
   // MARK: - Measuring
 
   /// The control's size for NitroUI's layout, which calls this synchronously on the main thread.
+  /// The last constraints NitroUI measured with, and the size given back, for `recheckSize()`.
+  private var lastOffer: (width: Float, widthMode: NLConstraintMode, height: Float, heightMode: NLConstraintMode)?
+  private var lastMeasured: NLSize?
+  private var recheckPending = false
+
   func measure(width: Float, widthMode: NLConstraintMode, height: Float, heightMode: NLConstraintMode) -> NLSize {
+    let size = measureContent(width: width, widthMode: widthMode, height: height, heightMode: heightMode)
+    lastOffer = (width, widthMode, height, heightMode)
+    lastMeasured = size
+    return size
+  }
+
+  /// Some content settles at another size once it is laid out in its box and in a window (a
+  /// graphical `DatePicker` does), with nothing in NitroUI to notice. Measure again on the next turn
+  /// with the last constraints, and ask for a layout if the answer moved. A size that holds asks
+  /// for nothing, so this settles.
+  private func recheckSize() {
+    guard !recheckPending, lastOffer != nil else { return }
+    recheckPending = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      self.recheckPending = false
+      guard self.window != nil, let offer = self.lastOffer, let before = self.lastMeasured else { return }
+      let after = self.measureContent(
+        width: offer.width, widthMode: offer.widthMode, height: offer.height, heightMode: offer.heightMode)
+      if abs(after.width - before.width) > 0.5 || abs(after.height - before.height) > 0.5 {
+        self.requestRelayout()
+      }
+    }
+  }
+
+  private func measureContent(width: Float, widthMode: NLConstraintMode, height: Float, heightMode: NLConstraintMode) -> NLSize {
     // A `send()` may not have rendered yet. Laying the hosted view out makes SwiftUI apply it, so
     // the size is the new content's.
     if updatePending {

@@ -130,7 +130,12 @@ final class HybridNativeSlider: HybridNativeSliderSpec {
     }
   }
 
-  var onNativeSizeChange: (any Callback<(), Void>)?
+  var onNativeSizeChange: (any Callback<(), Void>)? {
+    didSet {
+      let callback = onNativeSizeChange
+      view.onSizeChange = callback.map { callback in { callback.callAndForget(()) } }
+    }
+  }
 
   func afterUpdate() throws {
     // `value`, `defaultValue`, the range and `step` can land in one batch in any order, so nothing

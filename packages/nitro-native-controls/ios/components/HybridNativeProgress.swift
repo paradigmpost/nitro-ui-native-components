@@ -101,7 +101,12 @@ final class HybridNativeProgress: HybridNativeProgressSpec {
     }
   }
 
-  var onNativeSizeChange: (any Callback<(), Void>)?
+  var onNativeSizeChange: (any Callback<(), Void>)? {
+    didSet {
+      let callback = onNativeSizeChange
+      view.onSizeChange = callback.map { callback in { callback.callAndForget(()) } }
+    }
+  }
 
   func afterUpdate() throws {
     guard isDirty else { return }

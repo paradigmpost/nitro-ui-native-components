@@ -92,8 +92,12 @@ final class HybridNativeSwitch: HybridNativeSwitchSpec {
     }
   }
 
-  /// Not used on iOS yet: SwiftUI's size is known synchronously, at every measure.
-  var onNativeSizeChange: (any Callback<(), Void>)?
+  var onNativeSizeChange: (any Callback<(), Void>)? {
+    didSet {
+      let callback = onNativeSizeChange
+      view.onSizeChange = callback.map { callback in { callback.callAndForget(()) } }
+    }
+  }
 
   // MARK: - Lifecycle
 

@@ -110,8 +110,10 @@ function NitroDialog({
       titleVisibility={titleVisibility}
       actions={nativeActions}
       onPresentedChange={controlled.onNativeChange}
-      // The view is only an anchor: it takes no room.
-      layout={{ ...layout, position: 'absolute', width: 0, height: 0 }}
+      // The view is only an anchor and takes no room. It stays in flow where the dialog is
+      // declared: an absolute view with no insets sits at its parent's origin, which in a scrolled
+      // list can be far off screen, and iOS points an action sheet at it.
+      layout={{ ...layout, width: 0, height: 0 }}
     />
   )
 }

@@ -120,7 +120,12 @@ final class HybridNativeCheckbox: HybridNativeCheckboxSpec {
     }
   }
 
-  var onNativeSizeChange: (any Callback<(), Void>)?
+  var onNativeSizeChange: (any Callback<(), Void>)? {
+    didSet {
+      let callback = onNativeSizeChange
+      view.onSizeChange = callback.map { callback in { callback.callAndForget(()) } }
+    }
+  }
 
   func afterUpdate() throws {
     if model.state.reconcile() {
