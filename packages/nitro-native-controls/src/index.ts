@@ -5,3 +5,4 @@ export { SegmentedControl, type SegmentedControlProps, type SegmentedControlChan
 export { Checkbox, type CheckboxProps, type CheckboxIosStyle } from './Checkbox'
 export { TextField, type TextFieldProps, type TextFieldRef, type TextFieldKeyboardType, type TextFieldAutoCapitalize, type TextFieldReturnKeyType } from './TextField'
 export { Picker, type PickerProps, type PickerChange, type PickerVariant } from './Picker'
+export { DatePicker, type DatePickerProps, type DatePickerMode, type DatePickerVariant } from './DatePicker'

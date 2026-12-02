@@ -58,6 +58,10 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
     hostedView.frame = bounds
   }
 
+  /// Called when the host enters (`true`) or leaves (`false`) a window. NitroUI tells a view nothing
+  /// when it is removed, so leaving the window is where presentations are closed.
+  var onWindowChange: ((Bool) -> Void)?
+
   override func didMoveToWindow() {
     super.didMoveToWindow()
     if window != nil {
@@ -65,6 +69,7 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
     } else {
       detachFromContainer()
     }
+    onWindowChange?(window != nil)
   }
 
   // MARK: - Updating

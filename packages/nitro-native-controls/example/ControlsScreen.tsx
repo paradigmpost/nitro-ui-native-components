@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Checkbox, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
+import { Checkbox, DatePicker, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -27,6 +27,7 @@ export function ControlsScreen() {
   const [nameFocused, setNameFocused] = useState(false)
   const [submitted, setSubmitted] = useState('')
   const [fruit, setFruit] = useState(1)
+  const [when, setWhen] = useState(() => new Date(2026, 11, 2, 9, 30))
   const nameField = useRef<TextFieldRef>(null)
   const focusName = useMemo(() => {
     const gesture = new TapGestureRecognizer()
@@ -162,6 +163,16 @@ export function ControlsScreen() {
         </View>
         <Picker options={['Small', 'Medium', 'Large']} defaultSelectedIndex={2} variant="radio" label="Size" accessibilityLabel="size picker" layout={{ marginTop: 12 }} />
         <Picker options={['Mon', 'Tue', 'Wed', 'Thu', 'Fri']} variant="wheel" label="Day" accessibilityLabel="day picker" layout={{ marginTop: 12 }} />
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>DatePicker</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`when: ${when.toISOString().slice(0, 16)}`}</Text>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+          <DatePicker value={when} onChange={setWhen} accessibilityLabel="compact date" />
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+        </View>
+        <DatePicker value={when} onChange={setWhen} mode="time" accessibilityLabel="compact time" layout={{ marginTop: 8, alignSelf: 'flex-start' }} />
+        <DatePicker value={when} onChange={setWhen} variant="inline" accessibilityLabel="inline date" layout={{ marginTop: 12 }} />
         <View layout={{ height: 320 }} />
       </ScrollViewContent>
     </ScrollView>
