@@ -205,7 +205,7 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
     get { rawRows }
     set {
       rawRows = newValue
-      entries = parseMenuRows(newValue)
+      entries = parseMenuRows(newValue.map(MenuRowData.init))
       menuDirty = true
     }
   }

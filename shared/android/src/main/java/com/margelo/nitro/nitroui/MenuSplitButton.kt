@@ -242,7 +242,7 @@ internal fun MenuSplitButton(
         val onOpenChange: (Boolean) -> Unit = { wantsOpen -> model.setOpen(wantsOpen) }
         val chevron: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
           Icon(
-            imageVector = nitroUiIcon(R.drawable.nitroui_keyboard_arrow_down),
+            imageVector = nitroUiIcon(nitroUiDrawable("nitroui_keyboard_arrow_down")),
             // No description: the half's node already carries the label and the state.
             contentDescription = null,
             modifier = Modifier.size(chevronSize).rotate(rotation),

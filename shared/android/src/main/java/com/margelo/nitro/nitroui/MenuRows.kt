@@ -535,3 +535,74 @@ internal fun MenuWitness(sink: MenuWitnessSink) {
     }
   }
 }
+
+/** One row of a menu as JS describes it: what each host's generated row type is read into. */
+internal data class MenuRowData(
+  val id: String,
+  val kind: String,
+  val title: String,
+  val parentId: String?,
+  val disabled: Boolean,
+  val destructive: Boolean,
+  val systemImage: String?,
+  val androidIcon: String?,
+  val subtitle: String?,
+  val checked: Boolean?,
+)
+
+/**
+ * Children name their parent in `parentId` and are drawn by it. A submenu becomes a group
+ * titled with its own title; an unknown `kind` draws nothing.
+ */
+internal fun parseMenuRows(rows: List<MenuRowData>): List<MenuEntry> {
+  val children = HashMap<String, MutableList<MenuActionItem>>()
+
+  fun toAction(row: MenuRowData): MenuActionItem =
+    MenuActionItem(
+      id = row.id,
+      title = row.title,
+      disabled = row.disabled,
+      destructive = row.destructive,
+      subtitle = row.subtitle?.ifEmpty { null },
+      checked = row.checked,
+      androidIcon = row.androidIcon,
+    )
+
+  for (row in rows) {
+    val parentId = row.parentId ?: continue
+    children.getOrPut(parentId) { mutableListOf() }.add(toAction(row))
+  }
+
+  val entries = ArrayList<MenuEntry>(rows.size)
+  for (row in rows) {
+    // Children are drawn by their parent, never on their own.
+    if (row.parentId != null) {
+      continue
+    }
+    when (row.kind) {
+      "action" -> entries.add(MenuEntry.Action(toAction(row)))
+      "submenu" ->
+        entries.add(
+          MenuEntry.Submenu(
+            MenuSubmenuItem(
+              id = row.id,
+              title = row.title,
+              items = children[row.id] ?: emptyList(),
+            )
+          )
+        )
+      "section" ->
+        entries.add(
+          MenuEntry.Section(
+            MenuSectionItem(
+              id = row.id,
+              title = row.title.ifEmpty { null },
+              items = children[row.id] ?: emptyList(),
+            )
+          )
+        )
+      else -> Unit
+    }
+  }
+  return entries
+}

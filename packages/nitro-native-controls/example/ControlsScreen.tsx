@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Checkbox, DatePicker, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
+import { Checkbox, DatePicker, Menu, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -28,6 +28,9 @@ export function ControlsScreen() {
   const [submitted, setSubmitted] = useState('')
   const [fruit, setFruit] = useState(1)
   const [when, setWhen] = useState(() => new Date(2026, 11, 2, 9, 30))
+  const [menuPick, setMenuPick] = useState('none')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [sortBy, setSortBy] = useState('name')
   const nameField = useRef<TextFieldRef>(null)
   const focusName = useMemo(() => {
     const gesture = new TapGestureRecognizer()
@@ -173,6 +176,47 @@ export function ControlsScreen() {
         </View>
         <DatePicker value={when} onChange={setWhen} mode="time" accessibilityLabel="compact time" layout={{ marginTop: 8, alignSelf: 'flex-start' }} />
         <DatePicker value={when} onChange={setWhen} variant="inline" accessibilityLabel="inline date" layout={{ marginTop: 12 }} />
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Menu</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`picked: ${menuPick} open: ${menuOpen} sort: ${sortBy}`}</Text>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+          <Menu
+            title="Actions"
+            accessibilityLabel="actions menu"
+            onSelect={(id) => {
+              if (id.startsWith('sort-')) setSortBy(id.slice(5))
+              else setMenuPick(id)
+            }}
+            onOpen={() => setMenuOpen(true)}
+            onClose={() => setMenuOpen(false)}
+            group={{
+              actions: [
+                { id: 'copy', title: 'Copy', systemImage: 'doc.on.doc' },
+                { id: 'share', title: 'Share', subtitle: 'With someone nearby', systemImage: 'square.and.arrow.up' },
+                {
+                  id: 'sort',
+                  title: 'Sort by',
+                  items: [
+                    { id: 'sort-name', title: 'Name', checked: sortBy === 'name' },
+                    { id: 'sort-date', title: 'Date', checked: sortBy === 'date' },
+                  ],
+                },
+              ],
+              sections: [{ id: 'danger', title: 'Danger', items: [{ id: 'delete', title: 'Delete', destructive: true, systemImage: 'trash' }] }],
+            }}
+          />
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+        </View>
+        <Menu
+          title="Save"
+          variant="tonal"
+          accessibilityLabel="split menu"
+          primaryAction={() => setMenuPick('save (primary)')}
+          onSelect={setMenuPick}
+          group={{ actions: [{ id: 'save-as', title: 'Save as…' }, { id: 'save-copy', title: 'Save a copy' }] }}
+          layout={{ marginTop: 12, alignSelf: 'flex-start' }}
+        />
         <View layout={{ height: 320 }} />
       </ScrollViewContent>
     </ScrollView>

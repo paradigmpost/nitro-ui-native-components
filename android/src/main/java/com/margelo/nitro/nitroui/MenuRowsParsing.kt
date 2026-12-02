@@ -45,59 +45,20 @@ import java.util.concurrent.atomic.AtomicInteger
 
 // Reads the rows React Native sends. The row types themselves are in shared/ (MenuRows.kt).
 
-/**
- * Children name their parent in `parentId` and are drawn by it. A submenu becomes a group
- * titled with its own title; an unknown `kind` draws nothing.
- */
-internal fun parseMenuRows(rows: Array<NitroUiMenuRow>): List<MenuEntry> {
-  val children = HashMap<String, MutableList<MenuActionItem>>()
+/** Reads one of React Native's rows; the parsing itself is shared (MenuRows.kt). */
+internal fun NitroUiMenuRow.toMenuRowData(): MenuRowData =
+  MenuRowData(
+    id = id,
+    kind = kind,
+    title = title,
+    parentId = parentId?.asSecondOrNull(),
+    disabled = disabled,
+    destructive = destructive,
+    systemImage = systemImage?.asSecondOrNull(),
+    androidIcon = androidIcon?.asSecondOrNull(),
+    subtitle = subtitle?.asSecondOrNull(),
+    checked = checked?.asFirstOrNull(),
+  )
 
-  fun toAction(row: NitroUiMenuRow): MenuActionItem =
-    MenuActionItem(
-      id = row.id,
-      title = row.title,
-      disabled = row.disabled,
-      destructive = row.destructive,
-      subtitle = row.subtitle?.asSecondOrNull()?.ifEmpty { null },
-      checked = row.checked?.asFirstOrNull(),
-      androidIcon = row.androidIcon?.asSecondOrNull(),
-    )
-
-  for (row in rows) {
-    val parentId = row.parentId?.asSecondOrNull() ?: continue
-    children.getOrPut(parentId) { mutableListOf() }.add(toAction(row))
-  }
-
-  val entries = ArrayList<MenuEntry>(rows.size)
-  for (row in rows) {
-    // Children are drawn by their parent, never on their own.
-    if (row.parentId?.asSecondOrNull() != null) {
-      continue
-    }
-    when (row.kind) {
-      "action" -> entries.add(MenuEntry.Action(toAction(row)))
-      "submenu" ->
-        entries.add(
-          MenuEntry.Submenu(
-            MenuSubmenuItem(
-              id = row.id,
-              title = row.title,
-              items = children[row.id] ?: emptyList(),
-            )
-          )
-        )
-      "section" ->
-        entries.add(
-          MenuEntry.Section(
-            MenuSectionItem(
-              id = row.id,
-              title = row.title.ifEmpty { null },
-              items = children[row.id] ?: emptyList(),
-            )
-          )
-        )
-      else -> Unit
-    }
-  }
-  return entries
-}
+internal fun parseMenuRows(rows: Array<NitroUiMenuRow>): List<MenuEntry> =
+  parseMenuRows(rows.map { it.toMenuRowData() })
