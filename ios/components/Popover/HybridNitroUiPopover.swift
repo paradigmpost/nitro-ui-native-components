@@ -853,7 +853,7 @@ final class HybridNitroUiPopover: HybridNitroUiPopoverSpec, RecyclableView {
     fields.append("children=\(container.subviews.count)")
     fields.append("topPresented=\(NitroUiPresenterChain.topPresentedClass(in: anchor.window))")
     fields.append("modalHosts=\(NitroUiPresenterChain.modalHostCount(near: anchor.window))")
-    fields.append("windows=\(HybridNitroUiDialog.visibleWindowCount(near: anchor.window))")
+    fields.append("windows=\(DialogController.visibleWindowCount(near: anchor.window))")
     fields.append("controllers=\(NitroUiPopoverController.alive.value)")
     fields.append("touchRoots=\(NitroUiTouchRoot.attached)")
     fields.append("userDismissals=\(userDismissals)")

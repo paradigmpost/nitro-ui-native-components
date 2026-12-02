@@ -11,6 +11,10 @@ nitro_ui="$(cd "$1" && pwd)"
 udid="$2"
 shift 2
 pid_file="$HOME/.nitro-native-controls-dev.pid"
+# Xcode's script phases (React Native's SPM autolinking) look for Node through NODE_BINARY, and an
+# nvm with no default version finds none.
+: "${NODE_BINARY:=$(command -v node)}"
+export NODE_BINARY
 log_dir="$HOME/.nitro-native-controls-logs"
 mkdir -p "$log_dir"
 

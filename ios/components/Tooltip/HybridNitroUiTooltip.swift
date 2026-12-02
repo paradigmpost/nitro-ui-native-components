@@ -625,7 +625,7 @@ final class HybridNitroUiTooltip: HybridNitroUiTooltipSpec, RecyclableView {
     fields.append("appTop=\(appTopClass)")
     fields.append("topPresented=\(NitroUiPresenterChain.topPresentedClass(in: anchor.window))")
     fields.append("modalHosts=\(NitroUiPresenterChain.modalHostCount(near: anchor.window))")
-    fields.append("windows=\(HybridNitroUiDialog.visibleWindowCount(near: anchor.window))")
+    fields.append("windows=\(DialogController.visibleWindowCount(near: anchor.window))")
     fields.append("drops=\(lifetimeDrops)")
     fields.append("recycles=\(lifetimeRecycles)")
     let line = fields.joined(separator: ";")
