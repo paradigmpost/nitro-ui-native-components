@@ -59,7 +59,13 @@ final class NitroNativeControlsProbe: XCTestCase {
   func testProgressSliderSegments() throws {
     app.activate()
     let slider = app.sliders["level slider"]
-    XCTAssertTrue(slider.waitForExistence(timeout: 20), "the Controls screen did not show")
+    guard slider.waitForExistence(timeout: 20) else {
+      for line in app.debugDescription.split(separator: "\n") where line.contains("lider") || line.contains("segment") || line.contains("progress") || line.contains("Long") {
+        print("PROBE tree: \(line)")
+      }
+      XCTFail("no 'level slider' slider")
+      return
+    }
     for _ in 0..<4 where !slider.isHittable { app.swipeUp() }
     let resizing = app.descendants(matching: .any)["resizing segments"]
     let progress = app.descendants(matching: .any)["linear progress"]
