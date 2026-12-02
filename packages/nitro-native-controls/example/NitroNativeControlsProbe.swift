@@ -115,4 +115,33 @@ final class NitroNativeControlsProbe: XCTestCase {
     sleep(1)
     print("PROBE square after=\(value(square))")
   }
+
+  func testTextField() throws {
+    app.activate()
+    let name = app.textFields["name field"]
+    XCTAssertTrue(name.waitForExistence(timeout: 20), "the Controls screen did not show")
+    for _ in 0..<8 where !app.descendants(matching: .any)["readonly field"].isHittable { app.swipeUp() }
+    let notes = app.textViews["notes field"]
+    let short = app.textFields["short field"]
+    print("PROBE start: '\(label(containing: "name:"))' notesFrame=\(notes.frame) keyboard=\(app.keyboards.count)")
+
+    app.staticTexts["Focus the name field"].tap()
+    sleep(1)
+    print("PROBE after focus button: '\(label(containing: "name:"))' keyboard=\(app.keyboards.count)")
+    name.typeText("hello\n")
+    sleep(1)
+    print("PROBE after typing: '\(label(containing: "name:"))' field=\(value(name)) keyboard=\(app.keyboards.count)")
+
+    short.tap()
+    short.typeText("abcdefgh")
+    sleep(1)
+    print("PROBE short field=\(value(short))")
+
+    notes.tap()
+    notes.typeText("one\ntwo\nthree\nfour")
+    sleep(1)
+    print("PROBE notes after typing: frame=\(notes.frame) value=\(value(notes).replacingOccurrences(of: "\n", with: "|"))")
+    let readonly = app.descendants(matching: .any)["readonly field"]
+    print("PROBE readonly frame=\(readonly.frame) value=\(value(readonly))")
+  }
 }
