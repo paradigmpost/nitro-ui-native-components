@@ -272,10 +272,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     if day.exists { day.tap() }
     sleep(1)
     print("PROBE date after: '\(label(containing: "when:"))'")
-    let inline = app.descendants(matching: .any)["inline date"]
-    let menuHeading = app.staticTexts["Menu"]
-    reveal(menuHeading)
-    print("PROBE inline frame=\(inline.frame) menu heading frame=\(menuHeading.frame) overlap=\(inline.frame.maxY > menuHeading.frame.minY + 1)")
+
   }
 
   /// Prints what is on screen after a tap that should present something.
@@ -312,5 +309,18 @@ final class NitroNativeControlsProbe: XCTestCase {
     sleep(2)
     print("PROBE after show alert: '\(label(containing: "alert:"))' alerts=\(app.alerts.count)")
     dump("after show alert")
+  }
+
+  /// The inline calendar must end above the heading under it: it drew over it once, measured short.
+  func testInlineDatePickerHeight() throws {
+    openControls()
+    let menuHeading = app.staticTexts["Menu"]
+    XCTAssertTrue(app.descendants(matching: .any)["level slider"].waitForExistence(timeout: 20))
+    reveal(menuHeading)
+    sleep(1)
+    for index in 0..<app.datePickers.count {
+      print("PROBE datePicker \(index) frame=\(app.datePickers.element(boundBy: index).frame)")
+    }
+    print("PROBE menu heading frame=\(menuHeading.frame)")
   }
 }
