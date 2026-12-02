@@ -1,9 +1,12 @@
+diff --git a/node_modules/@react-native-harness/ui/.bun-tag-70e0adb09a37bc17 b/.bun-tag-70e0adb09a37bc17
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/@react-native-harness/ui/.bun-tag-b3cd354f917df163 b/.bun-tag-b3cd354f917df163
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/@react-native-harness/ui/Package.swift b/Package.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..10ad6ccf55d94d4f53a1b652864c9977b3997295
+index 0000000000000000000000000000000000000000..cac6c8055915dd9a628db1d13ac3f1949686b0c6
 --- /dev/null
 +++ b/Package.swift
 @@ -0,0 +1,46 @@
@@ -24,7 +27,7 @@ index 0000000000000000000000000000000000000000..10ad6ccf55d94d4f53a1b652864c9977
 +
 +let package = Package(
 +    name: "HarnessUI",
-+    platforms: [.iOS("15.1")],
++    platforms: [.iOS("16.0")],
 +    products: [
 +        .library(name: "HarnessUI", targets: ["HarnessUI"]),
 +    ],
@@ -302,6 +305,37 @@ index f323c3b3af18179db26909f2cc674857b5d6875e..1c9be4bd973aaf4e27c01762694b7799
  #pragma mark - Query API
  
  - (NSDictionary *)queryByTestId:(NSString *)testId {
+diff --git a/package.json b/package.json
+index c7abcc9ab5084d04510be1ca391cdfc42348a654..734163797f18383ad7d0221244f7d6c0b60de95c 100644
+--- a/package.json
++++ b/package.json
+@@ -61,5 +61,8 @@
+     "type": "git",
+     "url": "https://github.com/callstackincubator/react-native-harness.git"
+   },
+-  "license": "MIT"
++  "license": "MIT",
++  "swiftpmConfig": {
++    "name": "HarnessUI"
++  }
+ }
+\ No newline at end of file
+diff --git a/node_modules/@react-native-harness/ui/react-native-spm-prefix.h b/react-native-spm-prefix.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..af5cea0557f2f4aa957419f0fc3f250fd55dbaf5
+--- /dev/null
++++ b/react-native-spm-prefix.h
+@@ -0,0 +1,10 @@
++// AUTO-SCAFFOLDED by react-native spm scaffold — mirrors CocoaPods' default
++// prefix header so ObjC sources that rely on an implicit Foundation/UIKit
++// import compile under SPM (which has no prefix-header mechanism). Safe to
++// delete + regenerate via `npx react-native spm scaffold`.
++#ifdef __OBJC__
++#import <Foundation/Foundation.h>
++#if __has_include(<UIKit/UIKit.h>)
++#import <UIKit/UIKit.h>
++#endif
++#endif
 diff --git a/src/NativeHarnessUI.ts b/src/NativeHarnessUI.ts
 index 6c21a17e7c4501f3d63698a39292cc347c4e7201..97d011d2e28f76715e6836b33cba6529eb393a33 100644
 --- a/src/NativeHarnessUI.ts
