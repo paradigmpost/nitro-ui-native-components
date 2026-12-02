@@ -86,11 +86,11 @@ drew and touches went nowhere, with an idle main thread and no error. The cause 
 splash-screen check (`HybridWindow.shouldKeepSplashScreen`). It holds the splash screen while any
 view in the tree has `isLayoutRequested` set, and it walks into Compose's internals. There,
 `AndroidComposeView` adds a 1×1 helper `View` that it never lays out, so the flag never clears and
-the splash screen never goes. NitroUI patch 4 (below) ignores a requested view whose parent is
-settled: a request always propagates to the root, so no traversal would reach it. Before the patch,
+the splash screen never goes. The NitroUI Compose patch (commit 1, below) now ignores a requested
+view whose parent is settled: a request always propagates to the root, so no traversal would reach it. Before the patch,
 the Controls screen stalled on 5 of 5 launches; with it, 0 of 5. The Home screen, which has no
-Compose, never stalled. Any NitroUI app that hosts Compose would hit this, so it's worth reporting
-upstream regardless of this port.
+Compose, never stalled. Every NitroUI app that hosts Compose would hit this, so the fix belongs with enabling
+Compose.
 
 ## Progress, Slider and SegmentedControl
 
@@ -130,18 +130,17 @@ cd ~/git/paradigmpost/react-native-nitro-ui && \
 ```
 
 **NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, on `v0.2.1`,
-four commits, 11 files):
+three commits, 11 files):
 
 1. The runtime library applies the Compose compiler plugin and builds with compileSdk 37. The
-   example app and the CLI's starter template get the plugin version and compileSdk 37.
+   example app and the CLI's starter template get the plugin version and compileSdk 37. The
+   splash-screen check stops waiting on views no traversal will reach (the first-frame stall above).
 2. AGP 9.2.1 and Gradle 9.4.1 (React Native 0.88's versions), because Compose 1.12 and Material 3
    1.5 require AGP 9.1 or newer. NitroUI's Gradle plugin moves to the same AGP. Its
    `gradle.properties` get `android.builtInKotlin=false` and `android.newDsl=false`, as React
    Native's do.
 3. The runtime script reaches its source sets through AGP's DSL interface: under AGP 9 the indexed
    accessor casts to a type AGP no longer returns.
-4. The splash-screen check skips a requested view under a settled parent; see the first-frame stall
-   above. This one isn't about building Compose; it's a NitroUI bug that Compose exposes.
 
 The alternative is older Compose and Material 3, which needs no NitroUI change but would draw the
 controls differently from react-native-nitro-ui.
