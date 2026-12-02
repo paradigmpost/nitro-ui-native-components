@@ -47,7 +47,22 @@ sleep 15
 
 cd "$repo"
 for test in "$@"; do
-  PROBE_TEST="$test" "$package_dir/scripts/run-ui-probe.sh" "$udid" > /dev/null 2>&1
+  rm -f "$HOME/nitro-native-controls-probe.log"
+  PROBE_TEST="$test" "$package_dir/scripts/run-ui-probe.sh" "$udid" > /dev/null 2>&1 &
+  probe=$!
+  # xcodebuild can stay up after the test has finished, re-resolving the package graph for good.
+  # The result line is all this needs: once it is there, end xcodebuild (the probe script then
+  # restores the project).
+  for _ in $(seq 1 120); do
+    kill -0 "$probe" 2>/dev/null || break
+    if grep -qE "Test Case .*(passed|failed)|Testing cancelled" "$HOME/nitro-native-controls-probe.log" 2>/dev/null; then
+      sleep 5
+      pkill -f "xcodebuild test -project NitroUiExample" 2>/dev/null
+      break
+    fi
+    sleep 5
+  done
+  wait "$probe" 2>/dev/null
   cp "$HOME/nitro-native-controls-probe.log" "$log_dir/probe-$test.log"
   echo "== $test"
   grep -E "PROBE|error:|Test Case .*(passed|failed)" "$log_dir/probe-$test.log" | grep -v "export PROBE" | cut -c1-320
