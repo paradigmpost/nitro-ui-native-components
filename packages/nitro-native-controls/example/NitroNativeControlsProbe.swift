@@ -17,7 +17,7 @@ final class NitroNativeControlsProbe: XCTestCase {
   /// Brings the app forward on the Examples tab: a tap that missed its target can leave another
   /// tab selected, and every later test would then look for controls that aren't there.
   private func openControls() {
-    openControls()
+    app.activate()
     let examples = app.buttons["Examples"].firstMatch
     if examples.waitForExistence(timeout: 10) { examples.tap() }
   }
