@@ -14,9 +14,11 @@ final class NitroNativeControlsProbe: XCTestCase {
     return match.exists ? match.label : "(no label containing \(text))"
   }
 
-  /// Brings the app forward on the Examples tab: a tap that missed its target can leave another
-  /// tab selected, and every later test would then look for controls that aren't there.
+  /// Launches the app afresh on the Examples tab.
   private func openControls() {
+    // A fresh launch per test: a field left focused keeps the keyboard up over the controls, and
+    // state from one test (a pick, a toggle) would change what the next one starts from.
+    app.terminate()
     app.activate()
     let examples = app.buttons["Examples"].firstMatch
     if examples.waitForExistence(timeout: 10) { examples.tap() }
