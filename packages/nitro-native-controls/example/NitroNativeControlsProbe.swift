@@ -55,4 +55,28 @@ final class NitroNativeControlsProbe: XCTestCase {
     shot.lifetime = .keepAlways
     add(shot)
   }
+
+  func testProgressSliderSegments() throws {
+    app.activate()
+    let slider = app.sliders["level slider"]
+    XCTAssertTrue(slider.waitForExistence(timeout: 20), "the Controls screen did not show")
+    for _ in 0..<4 where !slider.isHittable { app.swipeUp() }
+    let resizing = app.descendants(matching: .any)["resizing segments"]
+    let progress = app.descendants(matching: .any)["linear progress"]
+    print("PROBE start: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress)) progressFrame=\(progress.frame)")
+    slider.adjust(toNormalizedSliderPosition: 0.8)
+    sleep(1)
+    print("PROBE after adjust: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress))")
+    print("PROBE disabled slider enabled=\(app.sliders["disabled slider"].isEnabled) value=\(value(app.sliders["disabled slider"]))")
+
+    print("PROBE segments before: '\(label(containing: "segment:"))' resizingFrame=\(resizing.frame)")
+    app.buttons["Long labels"].firstMatch.tap()
+    sleep(1)
+    print("PROBE segments after: '\(label(containing: "segment:"))' resizingFrame=\(resizing.frame)")
+    let segmentsTree = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'segments' OR label == 'resizing segments'"))
+    for index in 0..<segmentsTree.count {
+      let element = segmentsTree.element(boundBy: index)
+      print("PROBE tree \(index): type=\(element.elementType.rawValue) frame=\(element.frame)")
+    }
+  }
 }

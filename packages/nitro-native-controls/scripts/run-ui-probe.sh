@@ -63,5 +63,5 @@ PY
 cd "$ios"
 xcodebuild test -project NitroUiExample.xcodeproj -scheme NitroUiExample -configuration Debug \
   -destination "id=$1" -derivedDataPath build/dd \
-  -only-testing:NitroUiExampleUITests/NitroNativeControlsProbe 2>&1 | tee "$HOME/nitro-native-controls-probe.log" \
+  -only-testing:NitroUiExampleUITests/NitroNativeControlsProbe${PROBE_TEST:+/$PROBE_TEST} 2>&1 | tee "$HOME/nitro-native-controls-probe.log" \
   | grep -E "PROBE|Test Case|error:|\*\* TEST" || true
