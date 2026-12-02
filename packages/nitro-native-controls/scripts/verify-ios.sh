@@ -47,4 +47,9 @@ for test in "$@"; do
   cp "$HOME/nitro-native-controls-probe.log" "$log_dir/probe-$test.log"
   echo "== $test"
   grep -E "PROBE|error:|Test Case .*(passed|failed)" "$log_dir/probe-$test.log" | grep -v "export PROBE" | cut -c1-320
+  # A probe that did not build will not build for the next test either.
+  if grep -q "Testing cancelled because the build failed" "$log_dir/probe-$test.log"; then
+    echo "the UI-test target did not build; stopping"
+    exit 1
+  fi
 done

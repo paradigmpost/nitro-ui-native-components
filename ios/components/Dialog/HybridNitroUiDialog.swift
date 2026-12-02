@@ -256,7 +256,7 @@ final class HybridNitroUiDialog: HybridNitroUiDialogSpec, RecyclableView {
     fields.append("windows=\(DialogController.visibleWindowCount(near: controller.anchor.window))")
     // The dialog's window is above the app's, so its root is the one UIKit asks about the status
     // bar and orientations while the dialog is up.
-    if let controller.alert, let root = controller.presentation.ownWindowRoot(of: controller.alert) {
+    if let alert = controller.alert, let root = controller.presentation.ownWindowRoot(of: alert) {
       fields.append("chrome=\(DialogController.chrome(of: root))")
     } else {
       fields.append("chrome=-")
