@@ -92,6 +92,9 @@ final class HybridNativeSwitch: HybridNativeSwitchSpec {
     }
   }
 
+  /// Not used on iOS yet: SwiftUI's size is known synchronously, at every measure.
+  var onNativeSizeChange: (any Callback<(), Void>)?
+
   // MARK: - Lifecycle
 
   func afterUpdate() throws {

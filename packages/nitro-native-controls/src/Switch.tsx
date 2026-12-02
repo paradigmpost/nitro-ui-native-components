@@ -1,3 +1,4 @@
+import { useReducer } from 'react'
 import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 import { useControlled } from './core/useControlled'
 import { NativeSwitch } from './specs/NativeSwitch.nitro'
@@ -25,6 +26,7 @@ interface NativeSwitchProps extends SharedViewProps {
   tintColor?: ColorValue
   accessibilityLabel?: string
   onValueChange?: (value: boolean, eventCount: number) => void
+  onNativeSizeChange?: () => void
 }
 
 declare module 'nitro-ui-renderer' {
@@ -42,6 +44,7 @@ const NativeSwitchHost = registerView('NitroNativeSwitch', () => new NativeSwitc
   tintColor: (view, tintColor) => { view.tintColor = tintColor === undefined ? undefined : processColor(tintColor) },
   accessibilityLabel: (view, label) => { view.accessibilityLabel = label },
   onValueChange: (view, onValueChange) => { view.onValueChange = onValueChange },
+  onNativeSizeChange: (view, onNativeSizeChange) => { view.onNativeSizeChange = onNativeSizeChange },
 })
 
 /**
@@ -50,6 +53,9 @@ const NativeSwitchHost = registerView('NitroNativeSwitch', () => new NativeSwitc
  */
 export function Switch({ value, defaultValue, onValueChange, disabled, tintColor, accessibilityLabel, ...rest }: SwitchProps) {
   const controlled = useControlled(value, onValueChange)
+  // A re-render commits, and a commit runs layout: how native asks for a new layout after its size
+  // changed by itself.
+  const [, relayout] = useReducer((count: number) => count + 1, 0)
   return (
     <NativeSwitchHost
       {...rest}
@@ -60,6 +66,7 @@ export function Switch({ value, defaultValue, onValueChange, disabled, tintColor
       tintColor={tintColor}
       accessibilityLabel={accessibilityLabel}
       onValueChange={controlled.onNativeChange}
+      onNativeSizeChange={relayout}
     />
   )
 }

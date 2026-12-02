@@ -26,4 +26,9 @@ export declare class NativeSwitch extends View {
   accessibilityLabel: string | undefined
   /** Called on every user interaction with the value native now shows and native's event count. */
   onValueChange: ((value: boolean, eventCount: number) => void) | undefined
+  /**
+   * Called when the control's size changed without a React commit, so its layout node is dirty
+   * and layout must run again. A commit runs layout.
+   */
+  onNativeSizeChange: (() => void) | undefined
 }
