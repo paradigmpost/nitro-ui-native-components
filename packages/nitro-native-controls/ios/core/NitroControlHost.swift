@@ -20,6 +20,8 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
   /// controller hierarchy. A plain control is cheaper without it.
   var needsContainment = false
   var sizing: NitroControlSizing = .intrinsic
+  /// Marks the owning view's layout node dirty. Set by the view once its node exists.
+  var markLayoutDirty: () -> Void = {}
 
   private let hostingController: UIHostingController<NitroUiRoot<Content>>
   private let hostedView: UIView
@@ -81,6 +83,12 @@ final class NitroControlHost<Content: NitroUIContent>: UIView {
       hasCommitted = true
     }
     updatePending = true
+  }
+
+  /// A prop changed the control's size: layout must measure it again. The commit that carries the
+  /// prop runs layout, so marking the node dirty is enough.
+  func noteSizeMayHaveChanged() {
+    markLayoutDirty()
   }
 
   // MARK: - Measuring

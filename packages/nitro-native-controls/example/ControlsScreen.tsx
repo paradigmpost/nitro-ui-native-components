@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { useState, type ReactNode } from 'react'
 import { ScrollView, ScrollViewContent, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Switch } from 'nitro-native-controls'
+import { Progress, SegmentedControl, Slider, Switch } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -18,6 +18,9 @@ export function ControlsScreen() {
   const insets = useSafeAreaInsets()
   const [on, setOn] = useState(false)
   const [changes, setChanges] = useState(0)
+  const [level, setLevel] = useState(0.25)
+  const [segment, setSegment] = useState(0)
+  const longOptions = segment === 2
 
   return (
     <ScrollView layout={{ flex: 1 }} contentInsetAdjustmentBehavior="never">
@@ -53,6 +56,38 @@ export function ControlsScreen() {
           <Switch defaultValue accessibilityLabel="sized switch" />
           <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
           <Text fontSize={13} color="gray" layout={{ marginLeft: 8, flex: 1 }}>red bars touch the switch's measured box</Text>
+        </View>
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Progress</Text>
+        <Progress value={level} accessibilityLabel="linear progress" layout={{ marginTop: 12 }} />
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+          <Progress variant="circular" accessibilityLabel="circular progress" />
+          <Progress variant="circular" value={level} tintColor="#7c3aed" accessibilityLabel="circular determinate" layout={{ marginLeft: 16 }} />
+          <Text fontSize={13} color="gray" layout={{ marginLeft: 12, flex: 1 }}>indeterminate, then determinate</Text>
+        </View>
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Slider (drives the progress)</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`level: ${level.toFixed(2)}`}</Text>
+        <Slider value={level} onValueChange={setLevel} step={0.25} accessibilityLabel="level slider" layout={{ marginTop: 8 }} />
+        <Slider defaultValue={0.5} disabled accessibilityLabel="disabled slider" layout={{ marginTop: 8 }} />
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>SegmentedControl</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`segment: ${segment}`}</Text>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          <SegmentedControl
+            options={['One', 'Two', 'Long labels']}
+            selectedIndex={segment}
+            onChange={({ index }) => setSegment(index)}
+            accessibilityLabel="segments"
+          />
+        </View>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+          <SegmentedControl
+            options={longOptions ? ['A much longer first label', 'B'] : ['A', 'B']}
+            accessibilityLabel="resizing segments"
+          />
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
         </View>
       </ScrollViewContent>
     </ScrollView>

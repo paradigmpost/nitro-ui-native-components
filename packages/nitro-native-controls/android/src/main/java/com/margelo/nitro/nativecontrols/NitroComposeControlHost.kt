@@ -38,10 +38,16 @@ class NitroComposeControlHost<M : NitroUiModel>(
   /** Asks JS for another commit, which runs layout again. Set from the view's JS callback. */
   var onSizeChange: (() -> Unit)? = null
 
+  /** Called when the host enters or leaves a window, for content that animates only on screen. */
+  var onWindowChange: ((Boolean) -> Unit)? = null
+
   private val composeView = ComposeView(context)
   private var lastWidthDp = 0f
   private var lastHeightDp = 0f
   private var measuredBeforeWindow = false
+  private var lastOfferedWidth = 0f
+  private var lastOfferedMode = 0
+  private var sizeCheckPending = false
 
   init {
     composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -57,6 +63,8 @@ class NitroComposeControlHost<M : NitroUiModel>(
     }
 
   private fun measureContent(width: Float, widthMode: Int, height: Float, heightMode: Int): Pair<Float, Float> {
+    lastOfferedWidth = width
+    lastOfferedMode = widthMode
     if (!composeView.isAttachedToWindow) {
       measuredBeforeWindow = true
       return Pair(clamp(lastWidthDp, width, widthMode), clamp(lastHeightDp, height, heightMode))
@@ -75,14 +83,40 @@ class NitroComposeControlHost<M : NitroUiModel>(
     return Pair(clamp(lastWidthDp, width, widthMode), clamp(lastHeightDp, height, heightMode))
   }
 
+  /**
+   * Called after a prop batch. Compose applies the new state at its next frame, so a size the batch
+   * changed is only measurable after that frame: check then, and ask for a new layout if it moved.
+   */
+  fun noteSizeMayHaveChanged() {
+    if (sizeCheckPending || !composeView.isAttachedToWindow) return
+    sizeCheckPending = true
+    postOnAnimation {
+      post {
+        sizeCheckPending = false
+        val before = Pair(lastWidthDp, lastHeightDp)
+        measureContent(lastOfferedWidth, lastOfferedMode, 0f, 0)
+        if (Pair(lastWidthDp, lastHeightDp) != before) {
+          markLayoutDirty()
+          onSizeChange?.invoke()
+        }
+      }
+    }
+  }
+
+  override fun onDetachedFromWindow() {
+    onWindowChange?.invoke(false)
+    super.onDetachedFromWindow()
+  }
+
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    onWindowChange?.invoke(true)
     if (!measuredBeforeWindow) return
     measuredBeforeWindow = false
     // The composition exists from here; measure on the next frame, when it has content.
     post {
       val before = Pair(lastWidthDp, lastHeightDp)
-      measureContent(0f, 0, 0f, 0)
+      measureContent(lastOfferedWidth, lastOfferedMode, 0f, 0)
       if (Pair(lastWidthDp, lastHeightDp) != before) {
         markLayoutDirty()
         onSizeChange?.invoke()

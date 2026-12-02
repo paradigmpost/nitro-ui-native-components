@@ -1,6 +1,6 @@
-import { useReducer } from 'react'
 import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 import { useControlled } from './core/useControlled'
+import { useRelayout } from './core/useRelayout'
 import { NativeSwitch } from './specs/NativeSwitch.nitro'
 
 /** Props of {@link Switch}. */
@@ -53,9 +53,7 @@ const NativeSwitchHost = registerView('NitroNativeSwitch', () => new NativeSwitc
  */
 export function Switch({ value, defaultValue, onValueChange, disabled, tintColor, accessibilityLabel, ...rest }: SwitchProps) {
   const controlled = useControlled(value, onValueChange)
-  // A re-render commits, and a commit runs layout: how native asks for a new layout after its size
-  // changed by itself.
-  const [, relayout] = useReducer((count: number) => count + 1, 0)
+  const relayout = useRelayout()
   return (
     <NativeSwitchHost
       {...rest}
