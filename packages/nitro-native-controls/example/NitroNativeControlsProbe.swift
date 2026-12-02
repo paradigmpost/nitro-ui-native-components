@@ -251,7 +251,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     reveal(showSheet)
     showSheet.tap()
     sleep(1)
-    let mail = app.buttons["Mail"].firstMatch
+    let mail = app.sheets.firstMatch.buttons["Mail"]
     _ = mail.waitForExistence(timeout: 5)
     print("PROBE sheet: mail=\(mail.exists) sheets=\(app.sheets.count)")
     if mail.exists { mail.tap() }
