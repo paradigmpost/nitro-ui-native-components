@@ -144,4 +144,26 @@ final class NitroNativeControlsProbe: XCTestCase {
     let readonly = app.descendants(matching: .any)["readonly field"]
     print("PROBE readonly frame=\(readonly.frame) value=\(value(readonly))")
   }
+
+  func testPicker() throws {
+    app.activate()
+    let fruit = app.descendants(matching: .any)["fruit picker"]
+    XCTAssertTrue(fruit.waitForExistence(timeout: 20), "the Controls screen did not show")
+    for _ in 0..<12 where !app.descendants(matching: .any)["day picker"].isHittable { app.swipeUp() }
+    print("PROBE start: '\(label(containing: "fruit:"))' type=\(fruit.elementType.rawValue) frame=\(fruit.frame) value=\(value(fruit))")
+    fruit.tap()
+    sleep(1)
+    let option = app.buttons["A very long cherry name"].firstMatch
+    print("PROBE menu open: option exists=\(option.exists) hittable=\(option.exists && option.isHittable) windows=\(app.windows.count)")
+    if option.exists { option.tap() }
+    sleep(1)
+    print("PROBE after pick: '\(label(containing: "fruit:"))' frame=\(fruit.frame) value=\(value(fruit))")
+    let small = app.buttons["Small"].firstMatch
+    print("PROBE radio small exists=\(small.exists) selected=\(small.exists && small.isSelected)")
+    if small.exists { small.tap() }
+    sleep(1)
+    print("PROBE radio after tap: small selected=\(small.exists && small.isSelected)")
+    let day = app.descendants(matching: .any)["day picker"]
+    print("PROBE wheel type=\(day.elementType.rawValue) frame=\(day.frame) value=\(value(day))")
+  }
 }
