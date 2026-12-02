@@ -241,6 +241,43 @@ module mode"; on iOS the screen stays black with "1 Error".
 - **Containers work.** A `NitroViewGroup` subclass takes children from NitroUI. Each child's tag
   must hold a `ViewState`, so the menu's Compose host carries an unbound one with a 0×0 frame.
 
+## TextField: look, autofill and submit behaviour
+
+`f235a606` and `7554316b` in the submodule. These props are added to this package, not to NitroUI.
+
+**The new props:**
+- **Look:** `color`, `placeholderTextColor`, `fontSize`, `fontWeight` and `textAlign`. They use NitroUI `Text`'s units and weights: points on iOS, sp on Android; `regular`, `medium`, `semibold` and `bold`, with React Native's numeric weights mapped to the nearest. Font size follows the system text size.
+- **Autofill:** `textContentType` on iOS and `autoComplete` on Android, with React Native's names. As in React Native, either one is enough; the JS side translates it for the other platform.
+- **Return key:** `submitBehavior` (`submit`, `blurAndSubmit`, `newline`), plus `blurOnSubmit` and `enterKeyHint` as React Native's aliases.
+
+**Details:**
+- The shared model fields default to `nil`/`null`, so the React Native library behaves as before.
+- On Android, the field's decorator now fills its width, and a single line's inner text is aligned as a whole. Compose's single-line field is only as wide as its text, so `textAlign` alone did nothing.
+- Custom font families, `clearButtonMode` and `selectionColor` are not covered.
+
+**Verified:**
+- **Android emulator** (adb typing, `dumpsys input_method`):
+  - The look applies to the text and the placeholder.
+  - The email keyboard and the Send action come from `enterKeyHint`, and the field registers for autofill.
+  - `submit` reports the text and keeps focus.
+  - A multiline field with `blurAndSubmit` gets a Done key; Done submits and gives up focus.
+- **iOS simulator:** a new probe, `testStyledTextField`:
+  - `submit` keeps the keyboard up;
+  - the multiline field submits on return without inserting a newline, and dismisses the keyboard;
+  - screenshots show the look (`/tmp/probe-styled-*.png` on the Mac).
+- **The React Native library:**
+  - 221/221 Android unit tests pass.
+  - Its iOS example, which hosts the probe, builds with the changed shared Swift.
+
+**To run the iOS probe:** the Mac has no `node` on SSH's `PATH`; use asdf's.
+
+```sh
+export PATH=$HOME/.bun/bin:/opt/homebrew/bin:$HOME/.asdf/shims:$PATH NODE_BINARY=$HOME/.asdf/shims/node
+PROBE_TEST=testStyledTextField packages/nitro-native-controls/scripts/run-ui-probe.sh 5EE8FEDF-6A67-41EC-8163-2D987541A740
+```
+
+The probe needs the example app to start on the Controls screen. In the Mac's `nitro-ui` checkout, nitro-ui-css's prototype makes its own screen the start route, so switch `initialRouteName` back to `Controls` first.
+
 ## Open questions
 
 - Will Margelo accept the three NitroUI changes: a public measure init, exported `requestLayout`, and Compose plus compileSdk 37 for modules? Without the third, Android needs older Compose and Material 3, which changes the controls.
