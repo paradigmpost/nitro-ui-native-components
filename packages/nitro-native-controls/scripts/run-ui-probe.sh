@@ -8,11 +8,14 @@ package_dir="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(cd "$package_dir/../.." && pwd)"
 ios="$repo/example/ios"
 project="$ios/NitroUiExample.xcodeproj/project.pbxproj"
+scheme="$ios/NitroUiExample.xcodeproj/xcshareddata/xcschemes/NitroUiExample.xcscheme"
 probe="$ios/NitroUiExampleUITests/NitroNativeControlsProbe.swift"
 
 cp "$project" "$project.probe-backup"
+cp "$scheme" "$scheme.probe-backup"
 restore() {
   mv "$project.probe-backup" "$project"
+  mv "$scheme.probe-backup" "$scheme"
   rm -f "$probe"
 }
 trap restore EXIT
@@ -33,6 +36,31 @@ group = re.search(r"42A34C307B4C72141B94B37E /\* NitroUiExampleUITests \*/ = \{\
 s = s[:group.end()] + "\t\t\t\t%s /* NitroNativeControlsProbe.swift */,\n" % file_ref + s[group.end():]
 phase = s.index("604D1B03BCF670E20D71C157 /* RealInputTests.swift in Sources */,")
 s = s[:phase] + "%s /* NitroNativeControlsProbe.swift in Sources */,\n\t\t\t\t" % build_file + s[phase:]
+open(path, "w").write(s)
+PY
+
+# The scheme's Test action lists no bundles; add the UI-test target for this run.
+python3 - "$scheme" <<'PY'
+import sys
+path = sys.argv[1]
+s = open(path).read()
+testable = """      <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "FDC14EF747D944BFD94795A5"
+               BuildableName = "NitroUiExampleUITests.xctest"
+               BlueprintName = "NitroUiExampleUITests"
+               ReferencedContainer = "container:NitroUiExample.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
+"""
+s = s.replace("""      <Testables>
+      </Testables>
+""", testable, 1)
+assert "NitroUiExampleUITests.xctest" in s
 open(path, "w").write(s)
 PY
 
