@@ -58,7 +58,8 @@ final class NitroNativeControlsProbe: XCTestCase {
 
   func testProgressSliderSegments() throws {
     app.activate()
-    let slider = app.sliders["level slider"]
+    // The slider is an adjustable accessibility element, which XCUITest reports as `Other`.
+    let slider = app.descendants(matching: .any)["level slider"]
     guard slider.waitForExistence(timeout: 20) else {
       for line in app.debugDescription.split(separator: "\n") where line.contains("lider") || line.contains("segment") || line.contains("progress") || line.contains("Long") {
         print("PROBE tree: \(line)")
@@ -70,10 +71,11 @@ final class NitroNativeControlsProbe: XCTestCase {
     let resizing = app.descendants(matching: .any)["resizing segments"]
     let progress = app.descendants(matching: .any)["linear progress"]
     print("PROBE start: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress)) progressFrame=\(progress.frame)")
-    slider.adjust(toNormalizedSliderPosition: 0.8)
+    slider.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
     sleep(1)
     print("PROBE after adjust: level='\(label(containing: "level:"))' slider=\(value(slider)) progress=\(value(progress))")
-    print("PROBE disabled slider enabled=\(app.sliders["disabled slider"].isEnabled) value=\(value(app.sliders["disabled slider"]))")
+    let disabledSlider = app.descendants(matching: .any)["disabled slider"]
+    print("PROBE disabled slider enabled=\(disabledSlider.isEnabled) value=\(value(disabledSlider))")
 
     print("PROBE segments before: '\(label(containing: "segment:"))' resizingFrame=\(resizing.frame)")
     app.buttons["Long labels"].firstMatch.tap()
@@ -84,5 +86,33 @@ final class NitroNativeControlsProbe: XCTestCase {
       let element = segmentsTree.element(boundBy: index)
       print("PROBE tree \(index): type=\(element.elementType.rawValue) frame=\(element.frame)")
     }
+  }
+
+  func testCheckbox() throws {
+    app.activate()
+    let controlled = app.descendants(matching: .any)["accept checkbox"]
+    XCTAssertTrue(controlled.waitForExistence(timeout: 20), "the Controls screen did not show")
+    for _ in 0..<6 where !app.descendants(matching: .any)["growing checkbox"].isHittable { app.swipeUp() }
+    let growing = app.descendants(matching: .any)["growing checkbox"]
+    let report = { (step: String) in
+      print("PROBE \(step): accept=\(self.value(controlled)) text='\(self.label(containing: "accepted:"))' growing=\(self.value(growing)) growingFrame=\(growing.frame)")
+    }
+    report("start")
+    controlled.tap()
+    sleep(1)
+    report("after accept tap")
+    growing.tap()
+    sleep(1)
+    report("after growing tap")
+    let disabled = app.descendants(matching: .any)["disabled checkbox"]
+    print("PROBE disabled before=\(value(disabled)) enabled=\(disabled.isEnabled)")
+    disabled.tap()
+    sleep(1)
+    print("PROBE disabled after=\(value(disabled))")
+    let square = app.descendants(matching: .any)["square checkbox"]
+    print("PROBE square before=\(value(square)) frame=\(square.frame)")
+    square.tap()
+    sleep(1)
+    print("PROBE square after=\(value(square))")
   }
 }

@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { useState, type ReactNode } from 'react'
 import { ScrollView, ScrollViewContent, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Progress, SegmentedControl, Slider, Switch } from 'nitro-native-controls'
+import { Checkbox, Progress, SegmentedControl, Slider, Switch } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -21,6 +21,8 @@ export function ControlsScreen() {
   const [level, setLevel] = useState(0.25)
   const [segment, setSegment] = useState(0)
   const longOptions = segment === 2
+  const [accepted, setAccepted] = useState(false)
+  const [grown, setGrown] = useState(false)
 
   return (
     <ScrollView layout={{ flex: 1 }} contentInsetAdjustmentBehavior="never">
@@ -89,6 +91,24 @@ export function ControlsScreen() {
           />
           <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
         </View>
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Checkbox</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`accepted: ${accepted}`}</Text>
+        <Checkbox checked={accepted} onCheckedChange={setAccepted} label="Accept the terms" accessibilityLabel="accept checkbox" layout={{ marginTop: 8 }} />
+        <Checkbox defaultChecked iosStyle="square" label="Square, uncontrolled" accessibilityLabel="square checkbox" layout={{ marginTop: 8 }} />
+        <Checkbox checked indeterminate label="Indeterminate (Android)" accessibilityLabel="indeterminate checkbox" tintColor="#7c3aed" layout={{ marginTop: 8 }} />
+        <Checkbox defaultChecked disabled label="Disabled" accessibilityLabel="disabled checkbox" layout={{ marginTop: 8 }} />
+        <View layout={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+          <Checkbox
+            checked={grown}
+            onCheckedChange={setGrown}
+            label={grown ? 'Checked, with a much longer label' : 'Grow'}
+            accessibilityLabel="growing checkbox"
+          />
+          <View style={{ background: '#e5484d' }} layout={{ width: 8, height: 40 }} />
+        </View>
+        <View layout={{ height: 120 }} />
       </ScrollViewContent>
     </ScrollView>
   )
