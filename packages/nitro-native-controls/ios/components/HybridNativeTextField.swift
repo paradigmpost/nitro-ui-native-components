@@ -150,6 +150,80 @@ final class HybridNativeTextField: HybridNativeTextFieldSpec, NitroUiTextOwner {
     }
   }
 
+  // MARK: Look and autofill
+
+  private var textRGBA: Double?
+  var textColor: Double? {
+    get { textRGBA }
+    set {
+      guard newValue != textRGBA else { return }
+      textRGBA = newValue
+      model.textColor = newValue.map { UIColor(rgba: UInt32($0)) }
+      isDirty = true
+    }
+  }
+
+  private var placeholderRGBA: Double?
+  var placeholderTextColor: Double? {
+    get { placeholderRGBA }
+    set {
+      guard newValue != placeholderRGBA else { return }
+      placeholderRGBA = newValue
+      model.placeholderColor = newValue.map { UIColor(rgba: UInt32($0)) }
+      isDirty = true
+    }
+  }
+
+  var fontSize: Double? {
+    get { model.fontSize.map(Double.init) }
+    set {
+      let next = newValue.flatMap { $0.isFinite && $0 > 0 ? CGFloat($0) : nil }
+      guard next != model.fontSize else { return }
+      model.fontSize = next
+      // Another font, so another line height.
+      nuiMarkTextDirty(sizeMayChange: true)
+    }
+  }
+
+  var fontWeight: String? {
+    get { model.fontWeight }
+    set {
+      guard newValue != model.fontWeight else { return }
+      model.fontWeight = newValue
+      nuiMarkTextDirty(sizeMayChange: true)
+    }
+  }
+
+  var textAlign: String? {
+    get { model.textAlign }
+    set {
+      guard newValue != model.textAlign else { return }
+      model.textAlign = newValue
+      isDirty = true
+    }
+  }
+
+  var textContentType: String? {
+    get { model.contentType }
+    set {
+      guard newValue != model.contentType else { return }
+      model.contentType = newValue
+      isDirty = true
+    }
+  }
+
+  /// Android's autofill name; iOS takes `textContentType` (the JS side translates between them).
+  var autoComplete: String?
+
+  var submitBehavior: String {
+    get { model.submitBehavior ?? "blurAndSubmit" }
+    set {
+      guard newValue != model.submitBehavior else { return }
+      model.submitBehavior = newValue
+      isDirty = true
+    }
+  }
+
   private var onValueChangeCallback: (any Callback<(String, Double), Void>)?
   var onValueChange: (any Callback<(String, Double), Void>)? {
     get { onValueChangeCallback }

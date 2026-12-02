@@ -32,7 +32,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -77,6 +84,17 @@ internal class TextFieldModel : NitroUiModel() {
   var returnKeyType by mutableStateOf("default")
   var editable by mutableStateOf(true)
   var accessibilityLabel by mutableStateOf<String?>(null)
+  /** Look and autofill. `null` keeps the Material theme's text style and no content type, which is
+   *  what the React Native host never sets. Colours are ARGB. */
+  var textColor by mutableStateOf<Int?>(null)
+  var placeholderColor by mutableStateOf<Int?>(null)
+  var fontSize by mutableStateOf<Double?>(null)
+  var fontWeight by mutableStateOf<String?>(null)
+  var textAlign by mutableStateOf<String?>(null)
+  var autoComplete by mutableStateOf<String?>(null)
+  /** `submit`, `blurAndSubmit` or `newline`; `null` is the original behaviour: a single line
+   *  submits and blurs, multiline inserts a newline. */
+  var submitBehavior by mutableStateOf<String?>(null)
   var sizingKey = ""
   var lastWrite = "none"
 
@@ -216,6 +234,13 @@ internal class TextFieldModel : NitroUiModel() {
     returnKeyType = "default"
     editable = true
     accessibilityLabel = null
+    textColor = null
+    placeholderColor = null
+    fontSize = null
+    fontWeight = null
+    textAlign = null
+    autoComplete = null
+    submitBehavior = null
     sizingKey = ""
     lastWrite = "none"
     focused = false
@@ -315,11 +340,82 @@ internal fun keyboardTypeOf(name: String, secure: Boolean): KeyboardType =
     else -> KeyboardType.Text
   }
 
-internal fun imeActionOf(name: String, multiline: Boolean): ImeAction =
+/** Whether return submits rather than inserting a newline. */
+internal fun submitsOnReturn(model: TextFieldModel): Boolean =
+  !model.multiline || (model.submitBehavior != null && model.submitBehavior != "newline")
+
+/** The model's look over the theme's text style. */
+internal fun styled(base: TextStyle, model: TextFieldModel, color: Int?): TextStyle {
+  if (color == null && model.fontSize == null && model.fontWeight == null && model.textAlign == null) return base
+  return base.copy(
+    color = color?.let { Color(it) } ?: base.color,
+    fontSize = model.fontSize?.sp ?: base.fontSize,
+    fontWeight =
+      when (model.fontWeight) {
+        "medium" -> FontWeight.Medium
+        "semibold" -> FontWeight.SemiBold
+        "bold" -> FontWeight.Bold
+        "regular" -> FontWeight.Normal
+        else -> base.fontWeight
+      },
+    // Size changes leave the theme's line height behind; let it follow the font.
+    lineHeight = if (model.fontSize != null) androidx.compose.ui.unit.TextUnit.Unspecified else base.lineHeight,
+    textAlign =
+      when (model.textAlign) {
+        "center" -> TextAlign.Center
+        "end" -> TextAlign.End
+        "start" -> TextAlign.Start
+        else -> base.textAlign
+      },
+  )
+}
+
+/** Where a single line's inner text sits in the field: its `textAlign` has no room to act. */
+internal fun alignmentOf(textAlign: String?): Alignment =
+  when (textAlign) {
+    "center" -> Alignment.TopCenter
+    "end" -> Alignment.TopEnd
+    else -> Alignment.TopStart
+  }
+
+/** React Native's `autoComplete` names, as Compose autofill content types. */
+internal fun contentTypeOf(name: String?): ContentType? =
+  when (name) {
+    "username" -> ContentType.Username
+    "username-new" -> ContentType.NewUsername
+    "password" -> ContentType.Password
+    "new-password" -> ContentType.NewPassword
+    "email" -> ContentType.EmailAddress
+    "tel", "tel-device" -> ContentType.PhoneNumber
+    "tel-country-code" -> ContentType.PhoneCountryCode
+    "tel-national" -> ContentType.PhoneNumberNational
+    "name" -> ContentType.PersonFullName
+    "given-name" -> ContentType.PersonFirstName
+    "family-name" -> ContentType.PersonLastName
+    "middle-name" -> ContentType.PersonMiddleName
+    "name-prefix" -> ContentType.PersonNamePrefix
+    "name-suffix" -> ContentType.PersonNameSuffix
+    "postal-code" -> ContentType.PostalCode
+    "street-address", "postal-address" -> ContentType.PostalAddress
+    "address-line1", "address-line-1" -> ContentType.AddressStreet
+    "address-line2", "address-line-2" -> ContentType.AddressAuxiliaryDetails
+    "postal-address-locality" -> ContentType.AddressLocality
+    "postal-address-region" -> ContentType.AddressRegion
+    "country", "postal-address-country" -> ContentType.AddressCountry
+    "sms-otp", "one-time-code" -> ContentType.SmsOtpCode
+    "cc-number" -> ContentType.CreditCardNumber
+    "cc-csc" -> ContentType.CreditCardSecurityCode
+    "cc-exp" -> ContentType.CreditCardExpirationDate
+    "birthdate-full" -> ContentType.BirthDateFull
+    "gender" -> ContentType.Gender
+    else -> null
+  }
+
+internal fun imeActionOf(name: String, newline: Boolean): ImeAction =
   when {
     // Return inserts a newline in a multi-line field, as it does in RN; any other
     // action would take the key away from it.
-    multiline -> ImeAction.Default
+    newline -> ImeAction.Default
     name == "done" -> ImeAction.Done
     name == "go" -> ImeAction.Go
     name == "next" -> ImeAction.Next
@@ -443,8 +539,10 @@ internal object NitroUiKeyboardNames {
 @Composable
 private fun TextFieldFields(model: TextFieldModel) {
   val state = model.textState
-  val (textStyle, placeholderStyle, cursor) =
+  val (themeText, themePlaceholder, cursor) =
     TextFieldStyleCache.get(MaterialTheme.colorScheme, MaterialTheme.typography)
+  val textStyle = styled(themeText, model, model.textColor)
+  val placeholderStyle = styled(themePlaceholder, model, model.placeholderColor)
   val limit = remember(model) { NitroUiTextLimit(model) }
   val focusRequester = remember { FocusRequester() }
   val focusManager = LocalFocusManager.current
@@ -492,10 +590,12 @@ private fun TextFieldFields(model: TextFieldModel) {
   }
 
   val label = model.accessibilityLabel
+  val autofill = contentTypeOf(model.autoComplete)
   val modifier =
     Modifier.fillMaxWidth()
       // The name goes on the field, not on the host view around it.
       .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+      .then(if (autofill != null) Modifier.semantics { contentType = autofill } else Modifier)
       .focusRequester(focusRequester)
       .onFocusChanged { focus -> model.focusMoved(focus.isFocused) }
   val secure = model.secureApplied
@@ -512,21 +612,29 @@ private fun TextFieldFields(model: TextFieldModel) {
       capitalization = capitalizationOf(model.autoCapitalize),
       autoCorrectEnabled = model.autoCorrect && !secure,
       keyboardType = keyboardTypeOf(model.keyboardType, secure),
-      imeAction = imeActionOf(model.returnKeyType, model.multiline),
+      imeAction = imeActionOf(model.returnKeyType, !submitsOnReturn(model)),
     )
   // RN's default for a single-line field: report the submit, then give focus up.
+  // `submitBehavior="submit"` keeps focus.
   val onKeyboardAction =
     KeyboardActionHandler {
       model.onSubmit?.invoke(state.text.toString())
-      focusManager.clearFocus(force = true)
+      if (model.submitBehavior != "submit") focusManager.clearFocus(force = true)
     }
   val placeholder = model.placeholder
   val isEmpty by remember(state) { derivedStateOf { state.text.isEmpty() } }
   val decorator =
     TextFieldDecorator { inner ->
-      Box {
+      // Full width, so `textAlign` has room to act on the placeholder. A single-line field's inner
+      // text is only as wide as its content, so it's aligned as a whole too.
+      Box(Modifier.fillMaxWidth(), contentAlignment = alignmentOf(model.textAlign)) {
         if (placeholder != null && isEmpty) {
-          Text(placeholder, style = placeholderStyle, maxLines = if (model.multiline) Int.MAX_VALUE else 1)
+          Text(
+            placeholder,
+            style = placeholderStyle,
+            maxLines = if (model.multiline) Int.MAX_VALUE else 1,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
         inner()
       }
@@ -553,7 +661,7 @@ private fun TextFieldFields(model: TextFieldModel) {
       inputTransformation = limit,
       textStyle = textStyle,
       keyboardOptions = keyboardOptions,
-      onKeyboardAction = if (model.multiline) null else onKeyboardAction,
+      onKeyboardAction = if (submitsOnReturn(model)) onKeyboardAction else null,
       lineLimits =
         if (model.multiline) TextFieldLineLimits.MultiLine() else TextFieldLineLimits.SingleLine,
       cursorBrush = cursor,

@@ -32,6 +32,22 @@ export declare class NativeTextField extends View {
   returnKeyType: string
   editable: boolean
   accessibilityLabel: string | undefined
+  /** Text colour as `0xRRGGBBAA`, or `undefined` for the platform's label colour. */
+  textColor: number | undefined
+  /** Placeholder colour as `0xRRGGBBAA`, or `undefined` for the platform's. */
+  placeholderTextColor: number | undefined
+  /** In points (sp on Android), like NitroUI's `Text`; `undefined` for the platform's body size. Follows the system text size. */
+  fontSize: number | undefined
+  /** `regular`, `medium`, `semibold` or `bold`, NitroUI `Text`'s weights; `undefined` for regular. */
+  fontWeight: string | undefined
+  /** `start`, `center` or `end`. */
+  textAlign: string | undefined
+  /** iOS autofill: a React Native `textContentType` name (`username`, `password`, `emailAddress`, `oneTimeCode`, …). Android ignores it. */
+  textContentType: string | undefined
+  /** Android autofill: a React Native `autoComplete` name (`email`, `password`, `username`, `sms-otp`, …). iOS ignores it. */
+  autoComplete: string | undefined
+  /** What return does: `submit` (report it, keep focus), `blurAndSubmit` (report it, then give focus up) or `newline` (multiline only: insert a line). */
+  submitBehavior: string
   /** Called on every user edit with the text native now shows and native's event count. */
   onValueChange: ((value: string, eventCount: number) => void) | undefined
   onFocusChange: ((focused: boolean) => void) | undefined

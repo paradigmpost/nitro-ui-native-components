@@ -21,6 +21,17 @@ final class TextFieldModel: NitroUiModel {
   var returnKeyType = "default"
   var editable = true
   var accessibilityLabel: String?
+  /// Look and autofill. `nil` keeps the platform's (body font, label colours, natural alignment,
+  /// no content type), which is what the React Native host never sets.
+  var textColor: UIColor?
+  var placeholderColor: UIColor?
+  var fontSize: CGFloat?
+  var fontWeight: String?
+  var textAlign: String?
+  var contentType: String?
+  /// `submit`, `blurAndSubmit` or `newline`; `nil` is the original behaviour: a single line
+  /// submits and blurs, multiline inserts a newline.
+  var submitBehavior: String?
   var sizingKey = ""
   /// What the last `value` write that differed from the text came to.
   var lastWrite = "none"
@@ -58,6 +69,9 @@ final class TextFieldModel: NitroUiModel {
 
   /// `secureTextEntry` as the control applies it: single-line only, as in RN.
   var secureApplied: Bool { secureTextEntry && !multiline }
+  /// Whether return submits (rather than inserting a newline): always on a single line, and on
+  /// multiline only when `submitBehavior` asks for it.
+  var submitsOnReturn: Bool { !multiline || (submitBehavior != nil && submitBehavior != "newline") }
 }
 
 // MARK: - The two UIKit controls
@@ -145,8 +159,17 @@ final class NitroUiSingleLineField: UITextField, UITextFieldDelegate, NitroUiTex
       attributedText = original
       applying = false
     }
+    let contentType = NitroUiTextTraits.contentType(model.contentType)
+    if textContentType != contentType { textContentType = contentType; traitsChanged = true }
     if traitsChanged, isFirstResponder { reloadInputViews() }
-    if placeholder != model.placeholder { placeholder = model.placeholder }
+    let look = NitroUiTextTraits.Look(model, in: self)
+    if font != look.font { font = look.font; invalidateIntrinsicContentSize() }
+    if textColor != look.textColor { textColor = look.textColor }
+    if textAlignment != look.alignment { textAlignment = look.alignment }
+    let placeholderText = model.placeholder.map {
+      NSAttributedString(string: $0, attributes: [.font: look.font, .foregroundColor: look.placeholderColor])
+    }
+    if attributedPlaceholder != placeholderText { attributedPlaceholder = placeholderText }
     if isEnabled != model.editable { isEnabled = model.editable }
     if accessibilityLabel != model.accessibilityLabel { accessibilityLabel = model.accessibilityLabel }
     if !model.editable, isFirstResponder { _ = resignFirstResponder() }
@@ -284,7 +307,25 @@ final class NitroUiMultiLineField: UITextView, UITextViewDelegate, NitroUiTextCo
     }
     if autocorrectionType != traits.correction { autocorrectionType = traits.correction; traitsChanged = true }
     if spellCheckingType != traits.spelling { spellCheckingType = traits.spelling; traitsChanged = true }
+    // Return is a submit key only when it doesn't insert a newline.
+    let returnKey = model.submitsOnReturn ? NitroUiTextTraits.returnKey(model.returnKeyType) : .default
+    if returnKeyType != returnKey { returnKeyType = returnKey; traitsChanged = true }
+    let contentType = NitroUiTextTraits.contentType(model.contentType)
+    if textContentType != contentType { textContentType = contentType; traitsChanged = true }
     if traitsChanged, isFirstResponder { reloadInputViews() }
+    let look = NitroUiTextTraits.Look(model, in: self)
+    if font != look.font {
+      font = look.font
+      placeholderLabel.font = look.font
+      invalidateIntrinsicContentSize()
+      setNeedsLayout()
+    }
+    if textColor != look.textColor { textColor = look.textColor }
+    if placeholderLabel.textColor != look.placeholderColor { placeholderLabel.textColor = look.placeholderColor }
+    if textAlignment != look.alignment {
+      textAlignment = look.alignment
+      placeholderLabel.textAlignment = look.alignment
+    }
     if placeholderLabel.text != model.placeholder {
       placeholderLabel.text = model.placeholder
       setNeedsLayout()
@@ -335,7 +376,12 @@ final class NitroUiMultiLineField: UITextView, UITextViewDelegate, NitroUiTextCo
   }
 
   func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText string: String) -> Bool {
-    nuiShouldChangeCharacters(in: range, replacement: string)
+    // With `submitBehavior` `submit` or `blurAndSubmit`, return submits instead of inserting a line.
+    if string == "\n", model.submitsOnReturn, markedTextRange == nil {
+      nuiSubmitFromReturn()
+      return false
+    }
+    return nuiShouldChangeCharacters(in: range, replacement: string)
   }
 
   func textViewDidChange(_ textView: UITextView) {

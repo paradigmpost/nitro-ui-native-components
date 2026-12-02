@@ -26,6 +26,7 @@ export function ControlsScreen() {
   const [name, setName] = useState('')
   const [nameFocused, setNameFocused] = useState(false)
   const [submitted, setSubmitted] = useState('')
+  const [styledSubmitted, setStyledSubmitted] = useState('')
   const [fruit, setFruit] = useState(1)
   const [when, setWhen] = useState(() => new Date(2026, 11, 2, 9, 30))
   const [menuPick, setMenuPick] = useState('none')
@@ -171,6 +172,32 @@ export function ControlsScreen() {
         <TextField multiline placeholder="Multiline: grows as you type" accessibilityLabel="notes field" layout={{ marginTop: 8 }} />
         <View style={{ background: '#e5484d' }} layout={{ height: 6, marginTop: 0 }} />
         <TextField editable={false} defaultValue="Not editable" accessibilityLabel="readonly field" layout={{ marginTop: 8 }} />
+        <Text fontSize={15} layout={{ marginTop: 16 }}>{`styled submitted: '${styledSubmitted}'`}</Text>
+        <TextField
+          placeholder="Styled: 22pt bold, centred"
+          placeholderTextColor="#f97316"
+          color="#2563eb"
+          fontSize={22}
+          fontWeight="bold"
+          textAlign="center"
+          autoComplete="email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          enterKeyHint="send"
+          submitBehavior="submit"
+          onSubmitEditing={setStyledSubmitted}
+          accessibilityLabel="styled field"
+          layout={{ marginTop: 8 }}
+        />
+        <TextField
+          multiline
+          submitBehavior="blurAndSubmit"
+          returnKeyType="done"
+          placeholder="Multiline that submits on return"
+          onSubmitEditing={setStyledSubmitted}
+          accessibilityLabel="multiline submit field"
+          layout={{ marginTop: 8 }}
+        />
 
         <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Picker</Text>
         <Text fontSize={15} layout={{ marginTop: 8 }}>{`fruit: ${fruit}`}</Text>

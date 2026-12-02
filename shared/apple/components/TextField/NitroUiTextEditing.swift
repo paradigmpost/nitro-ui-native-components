@@ -71,6 +71,76 @@ enum NitroUiTextTraits {
   /// The platform body font, following Dynamic Type.
   static var font: UIFont { UIFont.preferredFont(forTextStyle: .body) }
 
+  static func weight(_ name: String?) -> UIFont.Weight {
+    switch name {
+    case "medium": return .medium
+    case "semibold": return .semibold
+    case "bold": return .bold
+    default: return .regular
+    }
+  }
+
+  /// The font, colours and alignment the model asks for, falling back to the platform's.
+  struct Look {
+    let font: UIFont
+    let textColor: UIColor
+    let placeholderColor: UIColor
+    let alignment: NSTextAlignment
+
+    init(_ model: TextFieldModel, in view: UIView) {
+      if model.fontSize == nil, model.fontWeight == nil {
+        font = NitroUiTextTraits.font
+      } else {
+        // A fixed size that still follows Dynamic Type, as React Native's does by default.
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        let base = UIFont.systemFont(ofSize: model.fontSize ?? body.pointSize, weight: NitroUiTextTraits.weight(model.fontWeight))
+        font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
+      }
+      textColor = model.textColor ?? .label
+      placeholderColor = model.placeholderColor ?? .placeholderText
+      let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+      switch model.textAlign {
+      case "center": alignment = .center
+      case "end": alignment = rtl ? .left : .right
+      default: alignment = .natural
+      }
+    }
+  }
+
+  /// React Native's `textContentType` names, as UIKit's content types.
+  static func contentType(_ name: String?) -> UITextContentType? {
+    switch name {
+    case "username": return .username
+    case "password": return .password
+    case "newPassword": return .newPassword
+    case "oneTimeCode": return .oneTimeCode
+    case "emailAddress": return .emailAddress
+    case "name": return .name
+    case "givenName": return .givenName
+    case "familyName": return .familyName
+    case "middleName": return .middleName
+    case "namePrefix": return .namePrefix
+    case "nameSuffix": return .nameSuffix
+    case "nickname": return .nickname
+    case "jobTitle": return .jobTitle
+    case "organizationName": return .organizationName
+    case "telephoneNumber": return .telephoneNumber
+    case "URL": return .URL
+    case "postalCode": return .postalCode
+    case "fullStreetAddress": return .fullStreetAddress
+    case "streetAddressLine1": return .streetAddressLine1
+    case "streetAddressLine2": return .streetAddressLine2
+    case "addressCity": return .addressCity
+    case "addressState": return .addressState
+    case "addressCityAndState": return .addressCityAndState
+    case "sublocality": return .sublocality
+    case "countryName": return .countryName
+    case "location": return .location
+    case "creditCardNumber": return .creditCardNumber
+    default: return nil
+    }
+  }
+
   /// The input traits both controls take from the model, resolved once.
   struct Resolved {
     let keyboard: UIKeyboardType
@@ -208,7 +278,8 @@ extension NitroUiTextControl {
   /// React Native does by default.
   func nuiSubmitFromReturn() {
     nuiModel.owner?.submitted(nuiText)
-    _ = resignFirstResponder()
+    // `submit` keeps focus; `blurAndSubmit` (and no setting, the original behaviour) gives it up.
+    if nuiModel.submitBehavior != "submit" { _ = resignFirstResponder() }
   }
 
   /// A field that is not editable takes no clear either.

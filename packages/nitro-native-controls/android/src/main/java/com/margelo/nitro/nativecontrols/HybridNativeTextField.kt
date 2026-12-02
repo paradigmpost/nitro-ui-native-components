@@ -108,6 +108,52 @@ class HybridNativeTextField private constructor(
       model.accessibilityLabel = next
     }
 
+  // Look and autofill. NitroUI colours are 0xRRGGBBAA; the shared content takes ARGB.
+  override var textColor: Double? = null
+    set(next) {
+      field = next
+      model.textColor = next?.let { ViewState.colorToArgb(it) }
+    }
+
+  override var placeholderTextColor: Double? = null
+    set(next) {
+      field = next
+      model.placeholderColor = next?.let { ViewState.colorToArgb(it) }
+    }
+
+  override var fontSize: Double?
+    get() = model.fontSize
+    set(next) {
+      model.fontSize = next?.takeIf { it.isFinite() && it > 0 }
+    }
+
+  override var fontWeight: String?
+    get() = model.fontWeight
+    set(next) {
+      model.fontWeight = next
+    }
+
+  override var textAlign: String?
+    get() = model.textAlign
+    set(next) {
+      model.textAlign = next
+    }
+
+  /** iOS's autofill name; Android takes `autoComplete` (the JS side translates between them). */
+  override var textContentType: String? = null
+
+  override var autoComplete: String?
+    get() = model.autoComplete
+    set(next) {
+      model.autoComplete = next
+    }
+
+  override var submitBehavior: String
+    get() = model.submitBehavior ?: "blurAndSubmit"
+    set(next) {
+      model.submitBehavior = next
+    }
+
   override var onValueChange: Callback<(value: String, eventCount: Double) -> Unit>? = null
     set(next) {
       field = next
