@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Checkbox, DatePicker, Menu, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
+import { Checkbox, ContextMenu, DatePicker, Menu, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -31,6 +31,14 @@ export function ControlsScreen() {
   const [menuPick, setMenuPick] = useState('none')
   const [menuOpen, setMenuOpen] = useState(false)
   const [sortBy, setSortBy] = useState('name')
+  const [contextPick, setContextPick] = useState('none')
+  const [contextOpen, setContextOpen] = useState(false)
+  const [cardTaps, setCardTaps] = useState(0)
+  const countCardTap = useMemo(() => {
+    const gesture = new TapGestureRecognizer()
+    gesture.onTap = () => setCardTaps((taps) => taps + 1)
+    return [gesture]
+  }, [])
   const nameField = useRef<TextFieldRef>(null)
   const focusName = useMemo(() => {
     const gesture = new TapGestureRecognizer()
@@ -217,6 +225,29 @@ export function ControlsScreen() {
           group={{ actions: [{ id: 'save-as', title: 'Save as…' }, { id: 'save-copy', title: 'Save a copy' }] }}
           layout={{ marginTop: 12, alignSelf: 'flex-start' }}
         />
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>ContextMenu</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`picked: ${contextPick} open: ${contextOpen} taps: ${cardTaps}`}</Text>
+        <ContextMenu
+          title="Photo"
+          onSelect={setContextPick}
+          onOpen={() => setContextOpen(true)}
+          onClose={() => setContextOpen(false)}
+          group={{
+            actions: [
+              { id: 'favorite', title: 'Favorite', systemImage: 'heart' },
+              { id: 'duplicate', title: 'Duplicate', systemImage: 'plus.square.on.square' },
+            ],
+            sections: [{ id: 'more', items: [{ id: 'remove', title: 'Remove', destructive: true, systemImage: 'trash' }] }],
+          }}
+          style={{ background: '#e0e7ff', cornerRadius: 16 }}
+          layout={{ marginTop: 8, padding: 24 }}
+        >
+          <View gestureRecognizers={countCardTap}>
+            <Text fontSize={17}>Long-press this card</Text>
+            <Text fontSize={13} color="gray" layout={{ marginTop: 4 }}>A tap counts; a long press opens the menu instead.</Text>
+          </View>
+        </ContextMenu>
         <View layout={{ height: 320 }} />
       </ScrollViewContent>
     </ScrollView>
