@@ -252,7 +252,8 @@
   "patchedDependencies": {
     "@react-native-harness/platform-apple@1.6.0": "patches/@react-native-harness%2Fplatform-apple@1.6.0.patch",
     "@react-native-harness/platform-android@1.6.0": "patches/@react-native-harness%2Fplatform-android@1.6.0.patch",
-    "@react-native-harness/ui@1.6.0": "patches/@react-native-harness%2Fui@1.6.0.patch"
+    "@react-native-harness/ui@1.6.0": "patches/@react-native-harness%2Fui@1.6.0.patch",
+    "@react-native-community/slider@5.2.2": "patches/@react-native-community%2Fslider@5.2.2.patch"
   },
   "swiftpmConfig": {
     "name": "NitroUi",
