@@ -27,7 +27,10 @@ addNitrogenTargets(
     "cpp/NitroUiSizingEngine.cpp",
     "cpp/apple",
   ],
-  dependencies: ["NitroUiNative"]
+  dependencies: ["NitroUiNative"],
+  // The views were written for Swift 5 and its concurrency checking; nitrogen's default is
+  // Swift 6. This setting comes after nitrogen's, so it is the one the target builds with.
+  swiftSettings: [.swiftLanguageMode(.v5)]
 )
 
 // nitrogen:begin
