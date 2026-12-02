@@ -265,4 +265,40 @@ final class NitroNativeControlsProbe: XCTestCase {
     sleep(1)
     print("PROBE date after: '\(label(containing: "when:"))'")
   }
+
+  /// Prints what is on screen after a tap that should present something.
+  private func dump(_ step: String) {
+    let interesting = ["Apple", "Banana", "cherry", "Copy", "Share", "Duplicate", "Discard", "Mail", "Small", "Large", "Window", "Alert", "Sheet", "Menu", "Popover", "ContextMenu", "CollectionView", "Cell"]
+    for line in app.debugDescription.split(separator: "\n") where interesting.contains(where: { line.contains($0) }) {
+      print("PROBE \(step): \(line.trimmingCharacters(in: .whitespaces))")
+    }
+  }
+
+  func testDiagnosePresentations() throws {
+    openControls()
+    XCTAssertTrue(app.descendants(matching: .any)["level slider"].waitForExistence(timeout: 20))
+    let fruit = app.descendants(matching: .any)["fruit picker"]
+    reveal(fruit)
+    print("PROBE fruit frame=\(fruit.frame) hittable=\(fruit.isHittable)")
+    fruit.tap()
+    sleep(2)
+    dump("after fruit tap")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+    sleep(1)
+    let actions = app.buttons["actions menu"].firstMatch
+    reveal(actions)
+    print("PROBE actions frame=\(actions.frame) hittable=\(actions.isHittable)")
+    actions.tap()
+    sleep(2)
+    dump("after actions tap")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+    sleep(1)
+    let showAlert = app.staticTexts["Show alert"]
+    reveal(showAlert)
+    print("PROBE show alert frame=\(showAlert.frame) hittable=\(showAlert.isHittable) '\(label(containing: "alert:"))'")
+    showAlert.tap()
+    sleep(2)
+    print("PROBE after show alert: '\(label(containing: "alert:"))' alerts=\(app.alerts.count)")
+    dump("after show alert")
+  }
 }
