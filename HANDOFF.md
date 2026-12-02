@@ -120,8 +120,12 @@ now finds drawables itself instead of using React Native's `ResourceDrawableIdHe
 - Picking "Long labels" sets segment 2. The second SegmentedControl widens from 64 to 340 pt and
   stays between its bars.
 
-**NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, on `v0.2.1`,
-three commits, 11 files):
+**NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, three
+commits, 11 files). It was first written on `v0.2.1`, which is kept as `local/compose-runtime-0.2.1`.
+For NitroUI 0.3.0 the same commits are cherry-picked, unchanged, onto `feat/letter-spacing`
+(NitroUI `main` plus a `letterSpacing` prop on `Text`, meant for upstream). 0.3.0 needed nothing
+more: no other module builds against compileSdk 36. The branches are also pushed to the Mac's bare
+repo, `mac` in `../nitro-ui`.
 
 1. The runtime library applies the Compose compiler plugin and builds with compileSdk 37. The
    example app and the CLI's starter template get the plugin version and compileSdk 37. The
@@ -301,3 +305,9 @@ The probe needs the example app to start on the Controls screen. In the Mac's `n
 - `packages/nitro-ui-renderer/src/components/TextInput/TextInput.tsx`: how a view asks for relayout.
 - `packages/nitro-ui-cli/src/nativeModules.ts`: the `bare` and `nitro-core` checks.
 - `packages/nitro-ui-cli/skills/nitro-ui-native-code/SKILL.md`: Margelo's own guide to writing NitroUI views.
+
+## NitroUI 0.3.0
+
+`nitro-native-controls` now targets NitroUI 0.3.0 (`932b7258` in the submodule). 0.3.0 pins the
+same `nitro-core`/`nitrogen` nightly and React 19.3.0 as 0.2.1. It was checked on the Android
+emulator against `local/compose-runtime`: the controls screen renders and the Compose controls draw.
