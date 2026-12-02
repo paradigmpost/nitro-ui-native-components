@@ -1,6 +1,12 @@
 diff --git a/node_modules/@react-native-community/slider/.bun-tag-368553541a144210 b/.bun-tag-368553541a144210
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/@react-native-community/slider/.bun-tag-84b4572cf48bed0f b/.bun-tag-84b4572cf48bed0f
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/@react-native-community/slider/.bun-tag-8664ace6a180b657 b/.bun-tag-8664ace6a180b657
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/@react-native-community/slider/.bun-tag-f87c025b1f8c7635 b/.bun-tag-f87c025b1f8c7635
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
@@ -60,6 +66,23 @@ index 0000000000000000000000000000000000000000..1d49236a16a6ae118d7f78c407043a58
 +    ],
 +    cxxLanguageStandard: .cxx20
 +)
+diff --git a/ios/RNCSliderComponentView.mm b/ios/RNCSliderComponentView.mm
+index cf14ae6f66b8c847b2b79c5b0eebd4148f81e00d..424cffddcb6f4bfff6b2b9e280fb97a184d566d8 100644
+--- a/ios/RNCSliderComponentView.mm
++++ b/ios/RNCSliderComponentView.mm
+@@ -8,10 +8,10 @@
+ #import <react/renderer/components/RNCSlider/RCTComponentViewHelpers.h>
+ #import <React/RCTBridge+Private.h>
+ #import <React/RCTI18nUtil.h>
+-#import "RCTImagePrimitivesConversions.h"
++#import <react/renderer/imagemanager/RCTImagePrimitivesConversions.h>
+ #import <React/RCTImageLoaderProtocol.h>
+ #import <React/RCTUtils.h>
+-#import "RCTFabricComponentsPlugins.h"
++#import <React/RCTFabricComponentsPlugins.h>
+ #import "RNCSlider.h"
+ 
+ using namespace facebook::react;
 diff --git a/package.json b/package.json
 index df8933e3b7117ebc9cb5c2f40f829adac020f212..10d7f13b930cd90309fd69a3cef12a8954f48d3b 100644
 --- a/package.json
