@@ -47,8 +47,6 @@ internal class NitroUiPixelProbes {
   }
 }
 
-/** A Compose colour as `RRGGBB`, alpha dropped. */
-internal fun Color.toRgbHex(): String = String.format("%06X", toArgb() and 0xFFFFFF)
 
 /**
  * Describes how much of this view is drawn in [color], as one line shaped like the iOS
