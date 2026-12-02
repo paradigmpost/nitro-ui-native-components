@@ -80,12 +80,57 @@ Controls screen as the start screen.
   scenes: the Switch uses neither. Dialog, Menu and Picker will test them.
 - Composition disposal when NitroUI recycles or moves views: the Switch screen is static.
 
-**Seen once, not reproduced:** on one Android launch, the first after a reinstall, the activity's
-window stayed `DRAW_PENDING`: nothing drew and touches went nowhere. Four fresh installs since, two
-with the Controls screen and two with NitroUI's Home screen, drew normally.
+**Found and fixed: the Android first-frame stall.** It was first seen once with the Switch alone.
+With all four controls on screen, every launch stalled: the window stayed `DRAW_PENDING`, nothing
+drew and touches went nowhere, with an idle main thread and no error. The cause is NitroUI's
+splash-screen check (`HybridWindow.shouldKeepSplashScreen`). It holds the splash screen while any
+view in the tree has `isLayoutRequested` set, and it walks into Compose's internals. There,
+`AndroidComposeView` adds a 1×1 helper `View` that it never lays out, so the flag never clears and
+the splash screen never goes. NitroUI patch 4 (below) ignores a requested view whose parent is
+settled: a request always propagates to the root, so no traversal would reach it. Before the patch,
+the Controls screen stalled on 5 of 5 launches; with it, 0 of 5. The Home screen, which has no
+Compose, never stalled. Any NitroUI app that hosts Compose would hit this, so it's worth reporting
+upstream regardless of this port.
+
+## Progress, Slider and SegmentedControl
+
+Same pattern as the Switch: the shared model and content are in `shared/`, and the NitroUI views are
+in `packages/nitro-native-controls`. SegmentedControl draws with Button's label styles and shapes,
+so Button's model and content moved to `shared/` too, along with the icon helpers. Shared Kotlin
+now finds drawables itself instead of using React Native's `ResourceDrawableIdHelper`.
+
+**Verified on Android** (emulator, `adb input` taps):
+
+- The linear Progress fills the offered width. Circular determinate and indeterminate indicators
+  draw, and tint applies.
+- Tapping the Slider at 0.75 sets the controlled value to 0.75 (on its 0.25 steps), and the Progress
+  bound to it follows. The disabled Slider draws disabled at its `defaultValue`.
+- Tapping a segment selects it, and JS sees the index.
+- **A size change from a prop works.** Swapping the second SegmentedControl's options for a longer
+  label widens it, and the red bars on either side still touch it. Compose applies new state only at
+  its next frame, so the host measures again after that frame
+  (`NitroComposeControlHost.noteSizeMayHaveChanged`). If the size moved, it marks the layout node
+  dirty and asks JS for a commit.
+
+**iOS: builds, not yet run.** NitroUI's example builds on the Mac with all four controls (Xcode
+27.0). The probe for the new controls (`testProgressSliderSegments` in
+`packages/nitro-native-controls/example/NitroNativeControlsProbe.swift`) is committed but hasn't
+run: the Mac went offline. Once it's back:
+
+```sh
+# on Linux, in react-native-nitro-ui
+git push mac feat/nitro-ui
+# on the Mac
+cd ~/git/paradigmpost/react-native-nitro-ui && git fetch && git reset --hard origin/feat/nitro-ui
+packages/nitro-native-controls/scripts/sync-to-nitro-ui.sh ~/git/paradigmpost/nitro-ui
+cd ~/git/paradigmpost/nitro-ui && bun run packages/nitro-ui-cli/src/cli.ts ios --root apps/example
+# with the dev server running
+cd ~/git/paradigmpost/react-native-nitro-ui && \
+  PROBE_TEST=testProgressSliderSegments packages/nitro-native-controls/scripts/run-ui-probe.sh 5EE8FEDF-6A67-41EC-8163-2D987541A740
+```
 
 **NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, on `v0.2.1`,
-three commits, 10 files):
+four commits, 11 files):
 
 1. The runtime library applies the Compose compiler plugin and builds with compileSdk 37. The
    example app and the CLI's starter template get the plugin version and compileSdk 37.
@@ -95,6 +140,8 @@ three commits, 10 files):
    Native's do.
 3. The runtime script reaches its source sets through AGP's DSL interface: under AGP 9 the indexed
    accessor casts to a type AGP no longer returns.
+4. The splash-screen check skips a requested view under a settled parent; see the first-frame stall
+   above. This one isn't about building Compose; it's a NitroUI bug that Compose exposes.
 
 The alternative is older Compose and Material 3, which needs no NitroUI change but would draw the
 controls differently from react-native-nitro-ui.
