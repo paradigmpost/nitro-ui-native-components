@@ -1,5 +1,6 @@
 // The Switch's model and SwiftUI content, shared by the React Native and NitroUI hosts.
 
+import Combine
 import SwiftUI
 import UIKit
 
