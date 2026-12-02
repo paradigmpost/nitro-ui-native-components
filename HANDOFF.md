@@ -38,6 +38,67 @@ Notes for whoever picks this up. The [README](README.md) has the findings. This 
 - The Apple documentation note about masks on `UIVisualEffectView` ancestors is from memory and wasn't re-read.
 - The `nativewindui.mjs` prop comparison is by name only. A prop with another name may still be covered, and spreads (`{...props}`) are invisible.
 
+## Revisited on devices: the Switch spike
+
+The fork's `feat/nitro-ui` branch (on top of the Nitro 1.0 port, see
+[nitro_v1_upstream_handoff.md](nitro_v1_upstream_handoff.md)) hosts react-native-nitro-ui's Switch
+in NitroUI. The model and SwiftUI/Compose content moved to `shared/`, which the React Native
+library still compiles. `packages/nitro-native-controls` is the NitroUI package. It was tested in
+NitroUI 0.2.1's own example app, as a workspace package (`scripts/sync-to-nitro-ui.sh`), with a
+Controls screen as the start screen.
+
+- iOS: MacBook, Xcode 27.0, simulator `nitro-ui-agent` (iPhone 16, iOS 27.0).
+- Android: Linux, emulator `nitro-ui-agent` (Pixel 6, Android 16), on port 5580.
+
+**Verified:**
+
+- **Synchronous measurement works on iOS.** `UIHostingController.sizeThatFits(in:)` runs inside
+  NitroUI's layout pass, through the public `NLSetMeasureCallback`. It gives 61×28 pt, the native
+  iOS 26+ switch size, with no sizing engine, cache or fallback.
+- **On Android, the Compose content measures to 52×48 dp.** That's the size react-native-nitro-ui
+  declares for its switch.
+- **The event-count handshake needs no change.** Real taps (XCUITest on iOS, `adb input` on
+  Android) flip a controlled switch, and JS sees each change. A switch whose handler rejects every
+  change reverts, uncontrolled switches toggle, and a disabled one ignores the tap. Tint, disabled
+  style and `accessibilityLabel` apply on both platforms.
+- **Compose works in NitroUI's Android view tree.** The lifecycle owners from its activity are
+  enough, and Material 3 Expressive with dynamic colour renders.
+- **Relayout without the unexported `requestLayout` works.** A JS commit runs NitroUI's layout
+  (`resetAfterCommit`). So native can ask for one through a callback (`onNativeSizeChange`), and
+  the wrapper re-renders. That costs one React render.
+
+**Disproven, and handled:**
+
+- **A `ComposeView` can't be measured before it has a window** ("Cannot locate
+  windowRecomposer"), and Android's own measure pass reaches it before NitroUI attaches it. The
+  NitroUI host measures it only once attached. Before then it answers with the last size it knew,
+  then measures on attach and asks for a new layout.
+
+**Still assumed:**
+
+- Containment (`needsContainment`) and presenting from a separate window under NitroUI's window
+  scenes: the Switch uses neither. Dialog, Menu and Picker will test them.
+- Composition disposal when NitroUI recycles or moves views: the Switch screen is static.
+
+**Seen once, not reproduced:** on one Android launch, the first after a reinstall, the activity's
+window stayed `DRAW_PENDING`: nothing drew and touches went nowhere. Four fresh installs since, two
+with the Controls screen and two with NitroUI's Home screen, drew normally.
+
+**NitroUI patch for Compose** (local branch `local/compose-runtime` in `../nitro-ui`, on `v0.2.1`,
+three commits, 10 files):
+
+1. The runtime library applies the Compose compiler plugin and builds with compileSdk 37. The
+   example app and the CLI's starter template get the plugin version and compileSdk 37.
+2. AGP 9.2.1 and Gradle 9.4.1 (React Native 0.88's versions), because Compose 1.12 and Material 3
+   1.5 require AGP 9.1 or newer. NitroUI's Gradle plugin moves to the same AGP. Its
+   `gradle.properties` get `android.builtInKotlin=false` and `android.newDsl=false`, as React
+   Native's do.
+3. The runtime script reaches its source sets through AGP's DSL interface: under AGP 9 the indexed
+   accessor casts to a type AGP no longer returns.
+
+The alternative is older Compose and Material 3, which needs no NitroUI change but would draw the
+controls differently from react-native-nitro-ui.
+
 ## Open questions
 
 - Will Margelo accept the three NitroUI changes: a public measure init, exported `requestLayout`, and Compose plus compileSdk 37 for modules? Without the third, Android needs older Compose and Material 3, which changes the controls.
