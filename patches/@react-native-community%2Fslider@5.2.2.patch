@@ -1,9 +1,12 @@
+diff --git a/node_modules/@react-native-community/slider/.bun-tag-368553541a144210 b/.bun-tag-368553541a144210
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/@react-native-community/slider/.bun-tag-f87c025b1f8c7635 b/.bun-tag-f87c025b1f8c7635
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/@react-native-community/slider/Package.swift b/Package.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..03affe566b266eb9ce801c55f8ec7fc7ab7ecba2
+index 0000000000000000000000000000000000000000..1d49236a16a6ae118d7f78c407043a582d6fbb1e
 --- /dev/null
 +++ b/Package.swift
 @@ -0,0 +1,50 @@
@@ -51,7 +54,7 @@ index 0000000000000000000000000000000000000000..03affe566b266eb9ce801c55f8ec7fc7
 +            ],
 +            publicHeadersPath: "ios",
 +            cSettings: [.headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/RNCSlider"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"])],
-+            cxxSettings: [.headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/RNCSlider"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .unsafeFlags(["-DFOLLY_NO_CONFIG", "-DFOLLY_MOBILE=1", "-DFOLLY_USE_LIBCPP=1", "-Wno-comma", "-Wno-shorten-64-to-32", "-DRCT_NEW_ARCH_ENABLED=1"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
++            cxxSettings: [.headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/RNCSlider"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .unsafeFlags(["-DFOLLY_NO_CONFIG", "-DFOLLY_MOBILE=1", "-DFOLLY_USE_LIBCPP=1", "-DFOLLY_CFG_NO_COROUTINES=1", "-DFOLLY_HAVE_CLOCK_GETTIME=1", "-Wno-comma", "-Wno-shorten-64-to-32", "-DRCT_NEW_ARCH_ENABLED=1"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
 +            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Foundation"), .linkedFramework("CoreGraphics")]
 +        ),
 +    ],
