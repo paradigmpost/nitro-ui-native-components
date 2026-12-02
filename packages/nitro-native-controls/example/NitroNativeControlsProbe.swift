@@ -201,4 +201,68 @@ final class NitroNativeControlsProbe: XCTestCase {
     let day = app.descendants(matching: .any)["day picker"]
     print("PROBE wheel type=\(day.elementType.rawValue) frame=\(day.frame) value=\(value(day))")
   }
+
+  func testPresentations() throws {
+    openControls()
+    XCTAssertTrue(app.descendants(matching: .any)["level slider"].waitForExistence(timeout: 20), "the Controls screen did not show")
+
+    // Menu: SwiftUI's, presented by UIKit from this view's window.
+    let actions = app.buttons["actions menu"].firstMatch
+    reveal(actions)
+    print("PROBE menu before: '\(label(containing: "picked:"))' exists=\(actions.exists)")
+    actions.tap()
+    sleep(1)
+    let copy = app.buttons["Copy"].firstMatch
+    print("PROBE menu open: copy=\(copy.exists) '\(label(containing: "picked:"))'")
+    if copy.exists { copy.tap() }
+    sleep(1)
+    print("PROBE menu after: '\(label(containing: "picked:"))'")
+
+    // ContextMenu: a long press on the card.
+    let card = app.staticTexts["Long-press this card"]
+    reveal(card)
+    card.press(forDuration: 1.2)
+    sleep(1)
+    let duplicate = app.buttons["Duplicate"].firstMatch
+    print("PROBE context open: duplicate=\(duplicate.exists) '\(label(containing: "taps:"))'")
+    if duplicate.exists { duplicate.tap() }
+    sleep(1)
+    print("PROBE context after: '\(label(containing: "taps:"))'")
+
+    // Alert: in a window of its own.
+    let showAlert = app.staticTexts["Show alert"]
+    reveal(showAlert)
+    showAlert.tap()
+    sleep(1)
+    let alert = app.alerts.firstMatch
+    print("PROBE alert: exists=\(alert.exists) title=\(alert.exists ? alert.label : "-") '\(label(containing: "alert:"))'")
+    let discard = alert.buttons["Discard"]
+    if discard.exists { discard.tap() }
+    sleep(1)
+    print("PROBE alert after: '\(label(containing: "alert:"))' alerts=\(app.alerts.count)")
+
+    // Confirmation: an action sheet.
+    let showSheet = app.staticTexts["Show sheet"]
+    reveal(showSheet)
+    showSheet.tap()
+    sleep(1)
+    let mail = app.buttons["Mail"].firstMatch
+    print("PROBE sheet: mail=\(mail.exists) sheets=\(app.sheets.count)")
+    if mail.exists { mail.tap() }
+    sleep(1)
+    print("PROBE sheet after: '\(label(containing: "alert:"))'")
+
+    // DatePicker: the compact field opens a popover from the containing view controller.
+    let date = app.descendants(matching: .any)["compact date"]
+    reveal(date)
+    print("PROBE date before: '\(label(containing: "when:"))' type=\(date.elementType.rawValue) frame=\(date.frame)")
+    date.tap()
+    sleep(2)
+    print("PROBE date popover: datePickers=\(app.datePickers.count) popovers=\(app.popovers.count)")
+    let day = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "December 24")).firstMatch
+    print("PROBE date day24 exists=\(day.exists)")
+    if day.exists { day.tap() }
+    sleep(1)
+    print("PROBE date after: '\(label(containing: "when:"))'")
+  }
 }

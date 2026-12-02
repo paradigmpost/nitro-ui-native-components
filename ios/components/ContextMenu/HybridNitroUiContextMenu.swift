@@ -195,7 +195,7 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
       } else if menuDirty {
         // The rows changed while the menu is up: rebuild it in place.
         controller.interaction?.updateVisibleMenu { [weak self] current in
-          self?.buildMenu() ?? current
+          self?.controller.buildMenu() ?? current
         }
       }
     }
@@ -252,7 +252,7 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
   // MARK: - Methods
 
   func nuiTestSelectRow(id: String) throws {
-    let run = { [weak self] in self?.applyPick(id) }
+    let run = { [weak self] in self?.controller.applyPick(id) }
     if Thread.isMainThread {
       run()
     } else {
@@ -264,7 +264,7 @@ final class HybridNitroUiContextMenu: HybridNitroUiContextMenuSpec, RecyclableVi
     let run = { [weak self] in
       guard let self else { return }
       // Reads what UIKit would be handed, without counting a configuration.
-      self.drawn = self.canOpen ? ContextMenuController.describe(self.buildMenu().children) : "nil"
+      self.drawn = self.controller.canOpen ? ContextMenuController.describe(self.controller.buildMenu().children) : "nil"
       self.publishReport()
     }
     if Thread.isMainThread {

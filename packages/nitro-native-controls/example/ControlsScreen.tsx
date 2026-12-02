@@ -2,7 +2,7 @@
 // copies it in; it is not part of the package.
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Checkbox, ContextMenu, DatePicker, Menu, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
+import { AlertDialog, Checkbox, ConfirmationDialog, ContextMenu, DatePicker, Menu, Picker, Progress, SegmentedControl, Slider, Switch, TextField, type TextFieldRef } from 'nitro-native-controls'
 import { Text } from './Text'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -34,6 +34,19 @@ export function ControlsScreen() {
   const [contextPick, setContextPick] = useState('none')
   const [contextOpen, setContextOpen] = useState(false)
   const [cardTaps, setCardTaps] = useState(0)
+  const [alertUp, setAlertUp] = useState(false)
+  const [sheetUp, setSheetUp] = useState(false)
+  const [dialogResult, setDialogResult] = useState('none')
+  const openAlert = useMemo(() => {
+    const gesture = new TapGestureRecognizer()
+    gesture.onTap = () => setAlertUp(true)
+    return [gesture]
+  }, [])
+  const openSheet = useMemo(() => {
+    const gesture = new TapGestureRecognizer()
+    gesture.onTap = () => setSheetUp(true)
+    return [gesture]
+  }, [])
   const countCardTap = useMemo(() => {
     const gesture = new TapGestureRecognizer()
     gesture.onTap = () => setCardTaps((taps) => taps + 1)
@@ -248,6 +261,40 @@ export function ControlsScreen() {
             <Text fontSize={13} color="gray" layout={{ marginTop: 4 }}>A tap counts; a long press opens the menu instead.</Text>
           </View>
         </ContextMenu>
+
+        <Text fontSize={13} color="gray" layout={{ marginTop: 32 }}>Dialogs</Text>
+        <Text fontSize={15} layout={{ marginTop: 8 }}>{`alert: ${alertUp} sheet: ${sheetUp} result: ${dialogResult}`}</Text>
+        <View layout={{ flexDirection: 'row', marginTop: 8 }}>
+          <View gestureRecognizers={openAlert} style={{ background: '#e0e7ff', cornerRadius: 8 }} layout={{ padding: 10 }}>
+            <Text fontSize={15}>Show alert</Text>
+          </View>
+          <View gestureRecognizers={openSheet} style={{ background: '#e0e7ff', cornerRadius: 8 }} layout={{ padding: 10, marginLeft: 12 }}>
+            <Text fontSize={15}>Show sheet</Text>
+          </View>
+        </View>
+        <AlertDialog
+          isPresented={alertUp}
+          onIsPresentedChange={setAlertUp}
+          title="Discard draft?"
+          message="Your changes will be lost."
+          onAction={setDialogResult}
+          actions={[
+            { id: 'cancel', title: 'Keep editing', role: 'cancel' },
+            { id: 'discard', title: 'Discard', role: 'destructive' },
+          ]}
+        />
+        <ConfirmationDialog
+          isPresented={sheetUp}
+          onIsPresentedChange={setSheetUp}
+          title="Share photo"
+          titleVisibility="visible"
+          onAction={setDialogResult}
+          actions={[
+            { id: 'messages', title: 'Messages' },
+            { id: 'mail', title: 'Mail' },
+            { id: 'delete', title: 'Delete', role: 'destructive' },
+          ]}
+        />
         <View layout={{ height: 320 }} />
       </ScrollViewContent>
     </ScrollView>

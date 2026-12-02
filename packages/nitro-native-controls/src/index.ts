@@ -8,3 +8,4 @@ export { Picker, type PickerProps, type PickerChange, type PickerVariant } from 
 export { DatePicker, type DatePickerProps, type DatePickerMode, type DatePickerVariant } from './DatePicker'
 export { Menu, type MenuProps, type MenuVariant, type MenuSize, type MenuAction, type MenuGroup, type MenuSection, type MenuSubmenu } from './Menu'
 export { ContextMenu, type ContextMenuProps } from './ContextMenu'
+export { AlertDialog, ConfirmationDialog, type DialogAction, type DialogProps, type ConfirmationDialogProps } from './Dialog'
