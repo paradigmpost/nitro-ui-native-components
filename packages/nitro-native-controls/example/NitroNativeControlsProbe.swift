@@ -270,6 +270,10 @@ final class NitroNativeControlsProbe: XCTestCase {
     if day.exists { day.tap() }
     sleep(1)
     print("PROBE date after: '\(label(containing: "when:"))'")
+    let inline = app.descendants(matching: .any)["inline date"]
+    let menuHeading = app.staticTexts["Menu"]
+    reveal(menuHeading)
+    print("PROBE inline frame=\(inline.frame) menu heading frame=\(menuHeading.frame) overlap=\(inline.frame.maxY > menuHeading.frame.minY + 1)")
   }
 
   /// Prints what is on screen after a tap that should present something.
