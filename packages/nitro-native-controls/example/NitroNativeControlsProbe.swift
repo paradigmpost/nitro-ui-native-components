@@ -182,6 +182,34 @@ final class NitroNativeControlsProbe: XCTestCase {
     print("PROBE readonly frame=\(readonly.frame) value=\(value(readonly))")
   }
 
+  /// The styled single-line field (`submitBehavior="submit"`: keeps focus) and the multiline field
+  /// that submits on return (`blurAndSubmit`). Also screenshots the look.
+  func testStyledTextField() throws {
+    openControls()
+    let styled = app.textFields["styled field"]
+    XCTAssertTrue(styled.waitForExistence(timeout: 20), "the Controls screen did not show")
+    reveal(styled)
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.lifetime = .keepAlways
+    add(shot)
+    try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe-styled-before.png"))
+    print("PROBE styled placeholder=\(styled.placeholderValue ?? "nil") frame=\(styled.frame)")
+    styled.tap()
+    styled.typeText("abc")
+    try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe-styled-typed.png"))
+    styled.typeText("\n")
+    sleep(1)
+    print("PROBE styled after return: '\(label(containing: "styled submitted:"))' keyboard=\(app.keyboards.count) value=\(value(styled))")
+
+    let multi = app.textViews["multiline submit field"]
+    reveal(multi)
+    multi.tap()
+    multi.typeText("line")
+    multi.typeText("\n")
+    sleep(1)
+    print("PROBE multiline after return: '\(label(containing: "styled submitted:"))' keyboard=\(app.keyboards.count) value=\(value(multi).replacingOccurrences(of: "\n", with: "|"))")
+  }
+
   func testPicker() throws {
     openControls()
     let fruit = app.descendants(matching: .any)["fruit picker"]
