@@ -189,11 +189,13 @@ final class NitroNativeControlsProbe: XCTestCase {
     fruit.tap()
     sleep(1)
     let option = app.buttons["A very long cherry name"].firstMatch
+    _ = option.waitForExistence(timeout: 5)
     print("PROBE menu open: option exists=\(option.exists) hittable=\(option.exists && option.isHittable) windows=\(app.windows.count)")
     if option.exists { option.tap() }
     sleep(1)
     print("PROBE after pick: '\(label(containing: "fruit:"))' frame=\(fruit.frame) value=\(value(fruit))")
     let small = app.buttons["Small"].firstMatch
+    reveal(app.descendants(matching: .any)["size picker"])
     print("PROBE radio small exists=\(small.exists) selected=\(small.exists && small.isSelected)")
     if small.exists { reveal(small); small.tap() }
     sleep(1)
@@ -213,6 +215,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     actions.tap()
     sleep(1)
     let copy = app.buttons["Copy"].firstMatch
+    _ = copy.waitForExistence(timeout: 5)
     print("PROBE menu open: copy=\(copy.exists) '\(label(containing: "picked:"))'")
     if copy.exists { copy.tap() }
     sleep(1)
@@ -224,6 +227,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     card.press(forDuration: 1.2)
     sleep(1)
     let duplicate = app.buttons["Duplicate"].firstMatch
+    _ = duplicate.waitForExistence(timeout: 5)
     print("PROBE context open: duplicate=\(duplicate.exists) '\(label(containing: "taps:"))'")
     if duplicate.exists { duplicate.tap() }
     sleep(1)
@@ -235,6 +239,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     showAlert.tap()
     sleep(1)
     let alert = app.alerts.firstMatch
+    _ = alert.waitForExistence(timeout: 5)
     print("PROBE alert: exists=\(alert.exists) title=\(alert.exists ? alert.label : "-") '\(label(containing: "alert:"))'")
     let discard = alert.buttons["Discard"]
     if discard.exists { discard.tap() }
@@ -247,6 +252,7 @@ final class NitroNativeControlsProbe: XCTestCase {
     showSheet.tap()
     sleep(1)
     let mail = app.buttons["Mail"].firstMatch
+    _ = mail.waitForExistence(timeout: 5)
     print("PROBE sheet: mail=\(mail.exists) sheets=\(app.sheets.count)")
     if mail.exists { mail.tap() }
     sleep(1)
