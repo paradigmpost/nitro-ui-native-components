@@ -21,7 +21,8 @@ package.targets.append(
 
 addNitrogenTargets(
   to: package,
-  swiftSources: ["ios"],
+  // `shared/apple` holds the models and SwiftUI content the NitroUI package compiles too.
+  swiftSources: ["ios", "shared/apple"],
   cxxSources: [
     "cpp/HybridNitroUiCore.cpp",
     "cpp/NitroUiSizingEngine.cpp",

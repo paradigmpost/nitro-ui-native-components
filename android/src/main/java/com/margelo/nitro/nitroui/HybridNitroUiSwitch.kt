@@ -29,114 +29,9 @@ import com.margelo.nitro.nitroui.core.NitroUiSizing
 import com.margelo.nitro.views.RecyclableView
 import java.util.concurrent.atomic.AtomicBoolean
 
-// The Switch component: Material 3 `Switch`. Must stay in this package, which the
-// generated view manager imports with a wildcard.
-
-internal class SwitchModel : NitroUiModel() {
-  var displayed by mutableStateOf(false)
-
-  var enabled by mutableStateOf(true)
-
-  /** ARGB `processColor` int of the checked track, or `null` for the scheme's. */
-  var checkedTrackColor by mutableStateOf<Int?>(null)
-
-  var accessibilityLabel by mutableStateOf<String?>(null)
-
-  var sizingKey = ""
-
-  /** Test-only control width in dp. Observed, so a change recomposes. */
-  var testWidth by mutableStateOf<Double?>(null)
-
-  /** Event-count handshake. Not observed: it drives [displayed], never renders. */
-  val state = NitroUiControlledValue<Boolean>(false)
-
-  var defaultValue: Boolean? = null
-  var didApplyDefault = false
-  var onChange: ((Boolean, Double) -> Unit)? = null
-
-  override fun reset() {
-    displayed = false
-    enabled = true
-    checkedTrackColor = null
-    sizingKey = ""
-    accessibilityLabel = null
-    state.displayed = false
-    state.js = null
-    state.nativeEvents = 0
-    state.jsEvents = 0
-    defaultValue = null
-    didApplyDefault = false
-    onChange = null
-    testWidth = null
-  }
-}
-
-/**
- * Switch colours per (colour scheme, tint). Process-wide because every hosted control is
- * its own composition, and `SwitchDefaults.colors(checkedTrackColor = …)` builds a new
- * object per call. The caller fills a miss, because building colours is a composable call.
- */
-private object SwitchColorsCache {
-  // A cap, so an app that derives a colour per list row cannot grow this without bound.
-  private const val MAX_TINTED_ENTRIES = 8
-
-  private var scheme: ColorScheme? = null
-  private var untinted: SwitchColors? = null
-  private var tinted: HashMap<Int, SwitchColors>? = null
-
-  // Synchronized because a second window can compose against another `Choreographer`.
-  @Synchronized
-  fun get(
-    scheme: ColorScheme,
-    tint: Int?,
-  ): SwitchColors? {
-    adopt(scheme)
-    return if (tint == null) untinted else tinted?.get(tint)
-  }
-
-  @Synchronized
-  fun put(
-    scheme: ColorScheme,
-    tint: Int?,
-    colors: SwitchColors,
-  ) {
-    adopt(scheme)
-    if (tint == null) {
-      untinted = colors
-      return
-    }
-    val entries = tinted ?: HashMap<Int, SwitchColors>().also { tinted = it }
-    if (entries.size >= MAX_TINTED_ENTRIES) {
-      entries.clear()
-    }
-    entries[tint] = colors
-  }
-
-  // Call with the lock held.
-  private fun adopt(scheme: ColorScheme) {
-    if (this.scheme === scheme) {
-      return
-    }
-    this.scheme = scheme
-    untinted = null
-    tinted?.clear()
-  }
-}
-
-@Composable
-private fun switchColors(tint: Int?): SwitchColors {
-  val scheme = MaterialTheme.colorScheme
-  SwitchColorsCache.get(scheme, tint)?.let { cached -> return cached }
-  val built =
-    if (tint != null) {
-      // The checked track is the closest analogue of iOS `.tint()`.
-      SwitchDefaults.colors(checkedTrackColor = ComposeColor(tint))
-    } else {
-      SwitchDefaults.colors()
-    }
-  SwitchColorsCache.put(scheme, tint, built)
-  return built
-}
+// The Switch component: Material 3 `Switch`, hosted for React Native. The model and content
+// are in `shared/android/.../SwitchContent.kt`, in this same package, which the generated view
+// manager imports with a wildcard.
 
 private class SwitchHost(
   context: ThemedReactContext,
@@ -148,27 +43,7 @@ private class SwitchHost(
 
   @Composable
   override fun Component(model: SwitchModel) {
-    val tint = model.checkedTrackColor
-    val label = model.accessibilityLabel
-    // The label goes on the control, the node TalkBack focuses. On the host view it
-    // would add a second, empty focus stop.
-    val labelModifier =
-      if (label != null) Modifier.semantics { contentDescription = label } else Modifier
-    // Test-only: a wider intrinsic size, so a test can watch a re-measure.
-    val widthModifier =
-      model.testWidth?.let { Modifier.width(it.dp) } ?: Modifier
-    Switch(
-      modifier = labelModifier.then(widthModifier),
-      checked = model.displayed,
-      onCheckedChange = { requested ->
-        // Optimistic: show the new value before React has seen the event.
-        val eventCount = model.state.user(requested)
-        model.displayed = requested
-        model.onChange?.invoke(requested, eventCount.toDouble())
-      },
-      enabled = model.enabled,
-      colors = switchColors(tint),
-    )
+    SwitchContent(model)
   }
 }
 

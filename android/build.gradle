@@ -50,6 +50,13 @@ react {
 android {
   namespace "com.margelo.nitro.nitroui"
 
+  // The components' models and Compose content, shared with the NitroUI package.
+  sourceSets {
+    main {
+      java.srcDirs += ["../shared/android/src/main/java"]
+    }
+  }
+
   compileSdkVersion getExtOrDefault("compileSdkVersion")
 
   defaultConfig {
