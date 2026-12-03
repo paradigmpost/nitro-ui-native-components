@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "nativecheckbox"
+  ],
+  "apple": {
+    "moduleName": "NitroNativeCheckbox"
+  },
+  "android": {
+    "namespace": [
+      "nativecheckbox"
+    ],
+    "cxxLibName": "NitroNativeCheckbox"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

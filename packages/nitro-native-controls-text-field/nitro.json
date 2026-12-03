@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "nativetextfield"
+  ],
+  "apple": {
+    "moduleName": "NitroNativeTextField"
+  },
+  "android": {
+    "namespace": [
+      "nativetextfield"
+    ],
+    "cxxLibName": "NitroNativeTextField"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

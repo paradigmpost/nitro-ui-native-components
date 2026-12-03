@@ -1,0 +1,18 @@
+// NitroUI applies this script to its Android runtime library, which compiles this package's Kotlin.
+// The host, the shared helpers and the Compose setup come from @nitro-native-controls/core.
+
+def packageDirectory = buildscript.sourceFile.parentFile.parentFile
+
+android {
+  buildFeatures {
+    compose true
+  }
+  sourceSets.main.java.srcDirs += [new File(packageDirectory, "android/shared")]
+}
+
+dependencies {
+  implementation platform("androidx.compose:compose-bom:2026.09.00")
+  implementation "androidx.compose.material3:material3:1.5.0-beta02"
+  implementation "androidx.compose.ui:ui"
+  implementation "androidx.compose.foundation:foundation"
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": [
+    "nativesegmentedcontrol"
+  ],
+  "apple": {
+    "moduleName": "NitroNativeSegmentedControl"
+  },
+  "android": {
+    "namespace": [
+      "nativesegmentedcontrol"
+    ],
+    "cxxLibName": "NitroNativeSegmentedControl"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
