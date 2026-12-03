@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["nativecontrols"],
+  "apple": {
+    "moduleName": "NitroNativeControls"
+  },
+  "android": {
+    "namespace": ["nativecontrols"],
+    "cxxLibName": "NitroNativeControls"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
