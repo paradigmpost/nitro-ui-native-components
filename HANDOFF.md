@@ -348,3 +348,12 @@ Checked on 2026-12-03:
   fields, the context menu (opened by a long press) and an alert.
 - Android emulator (`nitro-ui-agent`, Android 16): built with no duplicate classes; the same routes,
   and the context menu opened.
+
+`@nitro-native-controls/pressable` (`packages/nitro-native-controls-pressable`, JS only, no Nitro
+module) is React Native's Pressable on NitroUI, moved from `@nitro-primitives/host` with what it is
+built from: press handling (the iOS press-in delay and tap recognizer, nested-press arbitration), the
+ref instance (`measure()`), `onLayout`, `hitSlop`, `pointerEvents` and the view-level types. Host's
+View, Text and Image build on it; the primitives, nitro-ui-css's `react-native` shim and our
+react-native-css fork use its Pressable directly. Its press and hitSlop tests are in `test/` (run
+from a checkout with Rolldown, e.g. nitro-primitives' `pnpm test:host`). Checked on 2026-12-03 on
+the iOS simulator and the Android emulator: the playground's buttons, checkbox and dropdown menu.
