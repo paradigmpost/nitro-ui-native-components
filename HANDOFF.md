@@ -113,7 +113,7 @@ now finds drawables itself instead of using React Native's `ResourceDrawableIdHe
   dirty and asks JS for a commit.
 
 **Verified on iOS** (Mac simulator, XCUITest probes with real taps, typing and drags, in
-`packages/nitro-native-controls/example/NitroNativeControlsProbe.swift`):
+`nitro-ui/example/NitroNativeControlsProbe.swift`):
 
 - Progress draws at 25% and follows the Slider. Dragging the Slider's thumb sets 0.75, on its 0.25
   steps. The disabled Slider is disabled at 0.5.
@@ -143,7 +143,7 @@ controls differently from react-native-nitro-ui.
 ## Checkbox, TextField, Picker, DatePicker, Menu, ContextMenu and Dialog
 
 All 11 playground components now run in NitroUI's example app on Android, with real input.
-`packages/nitro-native-controls/example/ControlsScreen.tsx` has a row for each. The red bars on
+`nitro-ui/example/ControlsScreen.tsx` has a row for each. The red bars on
 either side of a control show its measured box.
 
 **What sharing took, beyond moving files.** Where a React Native host class held UI or logic, the
@@ -227,7 +227,7 @@ from react-native-nitro-ui's UI-test target:
 
 ```sh
 cd ~/git/paradigmpost/react-native-nitro-ui && git fetch && git reset --hard origin/feat/nitro-ui
-packages/nitro-native-controls/scripts/verify-ios.sh ~/git/paradigmpost/nitro-ui 5EE8FEDF-6A67-41EC-8163-2D987541A740 \
+nitro-ui/scripts/verify-ios.sh ~/git/paradigmpost/nitro-ui 5EE8FEDF-6A67-41EC-8163-2D987541A740 \
   testSwitch testProgressSliderSegments testCheckbox testTextField testPicker testPresentations
 ```
 
@@ -277,7 +277,7 @@ module mode"; on iOS the screen stays black with "1 Error".
 
 ```sh
 export PATH=$HOME/.bun/bin:/opt/homebrew/bin:$HOME/.asdf/shims:$PATH NODE_BINARY=$HOME/.asdf/shims/node
-PROBE_TEST=testStyledTextField packages/nitro-native-controls/scripts/run-ui-probe.sh 5EE8FEDF-6A67-41EC-8163-2D987541A740
+PROBE_TEST=testStyledTextField nitro-ui/scripts/run-ui-probe.sh 5EE8FEDF-6A67-41EC-8163-2D987541A740
 ```
 
 The probe needs the example app to start on the Controls screen. In the Mac's `nitro-ui` checkout, nitro-ui-css's prototype makes its own screen the start route, so switch `initialRouteName` back to `Controls` first.
@@ -311,3 +311,40 @@ The probe needs the example app to start on the Controls screen. In the Mac's `n
 `nitro-native-controls` now targets NitroUI 0.3.0 (`932b7258` in the submodule). 0.3.0 pins the
 same `nitro-core`/`nitrogen` nightly and React 19.3.0 as 0.2.1. It was checked on the Android
 emulator against `local/compose-runtime`: the controls screen renders and the Compose controls draw.
+
+## One package per control (2026-12-03)
+
+`nitro-native-controls` is split, as rn-primitives publishes its primitives: twelve packages under
+`packages/nitro-native-controls-*` in the submodule, each its own Nitro module. The scripts and the
+example screen moved to `nitro-ui/` at the submodule's root (`nitro-ui/scripts/sync-to-nitro-ui.sh`
+copies every package in and adds each to the example app).
+
+- `@nitro-native-controls/core` (module `NitroNativeControls`): the JS hooks (`useControlled`,
+  `useRelayout`, the menu rows), the Android host (`NitroComposeControlHost`), the shared Kotlin
+  several controls use (icons and drawables, Button's content, the menu rows, Picker's content) and
+  the drawables, and `setMaterialTheme` (react-native-nitro-ui's, ported; its spec gives the module
+  the hybrid object Nitrogen requires). `host/apple/NitroControlHost.swift` is here but not
+  compiled by the core.
+- `@nitro-native-controls/<control>` (module `NitroNative<Control>`, namespace `native<control>`):
+  checkbox, context-menu, date-picker, dialog, menu, picker, progress, segmented-control, slider,
+  switch, text-field. Each has its spec, Hybrid View (Swift and Kotlin) and component.
+- **iOS:** every control's module compiles its own copy of the host and `shared/apple/core`, linked
+  in through `apple/`, plus the shared SwiftUI content it uses (Menu also compiles Button's;
+  ContextMenu Menu's and Button's). Separate Swift modules keep the copies apart, and the core holds
+  no process-wide state (each control owns its presentation counter), so no shared Swift had to
+  become public, which would have changed the React Native library's sources.
+- **Android:** NitroUI compiles every module's Kotlin into one runtime library, so shared Kotlin is
+  compiled once: the core's `android/shared` links it, and each control's `android/shared` links
+  only the files that control alone uses. The Hybrid Views import the host from
+  `com.margelo.nitro.nativecontrols`.
+- A Nitro module can't use another's types, so ContextMenu's spec declares the same `NativeMenuRow`
+  struct as Menu's, and its Swift converts its own rows to the shared `MenuRowData`.
+- The links (`apple/*`, `android/shared*`) point into `shared/` and the core; the sync copies their
+  targets (`rsync -L`), and publishing would need to do the same.
+
+Checked on 2026-12-03:
+- iOS simulator (`nitro-ui-agent`, iOS 27): built with all twelve modules; NativewindUI's playground
+  (nitro-ui-css) showed toggle, slider, picker, date picker, segmented control, progress, text
+  fields, the context menu (opened by a long press) and an alert.
+- Android emulator (`nitro-ui-agent`, Android 16): built with no duplicate classes; the same routes,
+  and the context menu opened.
