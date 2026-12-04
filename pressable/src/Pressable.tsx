@@ -1,13 +1,15 @@
 import { View as NitroView } from 'nitro-ui-renderer';
-import { useCallback, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { useCallback, useMemo, useRef, type ComponentType, type ReactNode, type Ref } from 'react';
 import { normalizeHitSlop, splitForHitSlop } from './hitSlop';
-import { useHostInstance, useLatest } from './instance';
+import { createSyntheticEvent, useHostInstance, useLatest } from './instance';
 import { resolveInteraction } from './interaction';
 import { PressScope, usePressDepth, usePressRecognizer } from './press';
 import type {
   HostInstance,
   HostViewProps,
   LayoutChangeEvent,
+  LayoutRectangle,
+  LayoutViewComponentProps,
   NitroGestureRecognizers,
   NitroLayoutProps,
   NitroStyleProps,
@@ -20,7 +22,7 @@ import type {
  * styled with NitroUI's `layout` and `style`, either of which can be a function of `{ pressed }`.
  * Nested pressables resolve like React Native's: only the deepest one under the finger acts. Its
  * ref gives `measure()` and `measureInWindow()`, and it takes `onLayout`, `hitSlop`, `hidden` and
- * `pointerEvents`.
+ * `pointerEvents`. With `onLayout` and a `layoutView`, it draws that view, which reports its frame.
  */
 export function Pressable(props: PressableProps) {
   const {
@@ -43,6 +45,7 @@ export function Pressable(props: PressableProps) {
     hidden,
     pointerEvents,
     isUserInteractionEnabled,
+    layoutView,
   } = props;
   const instance = useRef<HostInstance | null>(null);
   const handlers = useLatest({ onPress, onPressIn, onPressOut, onLongPress, delayLongPress });
@@ -74,7 +77,14 @@ export function Pressable(props: PressableProps) {
   const content = (
     <PressScope depth={depth}>{typeof children === 'function' ? children(state) : children}</PressScope>
   );
-  const view = { ref: setRef, onLayout, hidden, pointerEvents, isUserInteractionEnabled };
+  const view = {
+    ref: setRef,
+    onLayout,
+    hidden,
+    pointerEvents,
+    isUserInteractionEnabled,
+    host: onLayout ? layoutView : undefined,
+  };
   const slop = normalizeHitSlop(hitSlop);
 
   if (!slop) {
@@ -99,8 +109,13 @@ export function Pressable(props: PressableProps) {
 /** For type positions, like React Native's `Pressable`: `React.ComponentRef<typeof Pressable>`. */
 export type Pressable = HostInstance;
 
-/** The NitroUI view a Pressable draws, with React Native's ref, `onLayout`, `hidden` and `pointerEvents`. */
+/**
+ * The NitroUI view a Pressable draws, with React Native's ref, `onLayout`, `hidden` and
+ * `pointerEvents`. With a `host` (a layout view), the host reports frames for `onLayout`, instead
+ * of a layout effect reading the frame after each commit.
+ */
 function PressableView(props: {
+  host: ComponentType<LayoutViewComponentProps> | undefined;
   ref: Ref<HostInstance>;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
   hidden: boolean | undefined;
@@ -111,14 +126,41 @@ function PressableView(props: {
   gestureRecognizers?: NitroGestureRecognizers;
   children: ReactNode;
 }) {
-  const { nativeRef } = useHostInstance({ ref: props.ref, onLayout: props.onLayout, hidden: props.hidden === true });
+  const { host: Host } = props;
+  const { nativeRef, instance } = useHostInstance({
+    ref: props.ref,
+    onLayout: Host ? undefined : props.onLayout,
+    hidden: props.hidden === true,
+  });
+  const onLayout = useLatest(props.onLayout);
+  const report = useCallback(
+    (event: { nativeEvent: { layout: LayoutRectangle } }) => {
+      onLayout.current?.(createSyntheticEvent('layout', { layout: event.nativeEvent.layout }, instance));
+    },
+    [onLayout, instance]
+  );
+  const interaction = resolveInteraction(props.isUserInteractionEnabled, props.pointerEvents);
+  if (Host) {
+    return (
+      <Host
+        ref={nativeRef as never}
+        layout={props.layout}
+        style={props.style}
+        gestureRecognizers={props.gestureRecognizers}
+        isUserInteractionEnabled={interaction}
+        onLayout={report}
+      >
+        {props.children}
+      </Host>
+    );
+  }
   return (
     <NitroView
       ref={nativeRef as never}
       layout={props.layout}
       style={props.style}
       gestureRecognizers={props.gestureRecognizers}
-      isUserInteractionEnabled={resolveInteraction(props.isUserInteractionEnabled, props.pointerEvents)}
+      isUserInteractionEnabled={interaction}
     >
       {props.children}
     </NitroView>

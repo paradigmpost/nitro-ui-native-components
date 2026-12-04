@@ -33,6 +33,7 @@ import { Text } from "nitro-ui-renderer";
 - **Nested pressables:** only the deepest one under the finger acts, as on React Native.
 - **Inside scroll views:** on iOS, press-in waits 130 ms (as React Native's `ScrollView` does), so a touch that starts on a pressable can still scroll. On Android, a scrolling parent cancels the press.
 - `hitSlop`, `pointerEvents`, `hidden` and `onLayout`.
+- `layoutView`: a view that reports its own frame, such as `@nitro-ui-native-components/layout-view`'s `LayoutView`. With `onLayout`, the Pressable draws it instead of NitroUI's `View`, so `onLayout` also fires when a parent or sibling resizes it without a React commit reaching it. Without one, `onLayout` is read after each commit that re-renders the Pressable.
 - A ref with `measure()` and `measureInWindow()`.
 
 `android_ripple`, `android_disableSound` and `unstable_pressDelay` are accepted for compatibility and ignored. React Native's accessibility props are typed, but don't reach the native view yet: NitroUI has no accessibility API for views.
