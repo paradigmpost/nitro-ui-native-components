@@ -36,6 +36,20 @@ import { LayoutView } from "@nitro-ui-native-components/layout-view";
 
 `LayoutView` takes NitroUI's view props (`layout`, `style`, gesture recognizers, children) and a `ref` to its native view.
 
+## Every `View` a `LayoutView`
+
+`LayoutView` is NitroUI's `View`, forked, so it can stand in for it everywhere. List the package's bundler plugin in `app.json`, after any plugin that aliases `nitro-ui-renderer` for some importers (those keep theirs):
+
+```json
+{
+  "bundler": { "plugins": ["@nitro-ui-native-components/layout-view/bundler"] }
+}
+```
+
+`nitro-ui-renderer` then resolves to `@nitro-ui-native-components/layout-view/renderer` for every importer but this package: NitroUI's renderer, with `View` replaced by `LayoutView`'s host component. That component's type is `'LayoutView'`, and it takes `onFrameChange(x, y, width, height)`, NitroUI's `View` props otherwise. Without `onFrameChange` it costs what NitroUI's `View` does. `@nitro-ui-native-components/pressable` (its `Pressable` and `useHostInstance`), `@nitro-primitives/host` and `nitro-ui-css` check for it (`reportsFrames(View)`) and take their `onLayout` from it; without the plugin they read frames after commits instead.
+
+The plugin swaps only when the installed `nitro-ui-renderer` is in this package's peer range (`~0.3.0`: the NitroUI this forks). Otherwise it warns and leaves `View` alone.
+
 ## Differences from NitroUI's `View`
 
 None in what it draws: `LayoutView` is NitroUI's own `View` (its `ContainerView`), copied from NitroUI and patched, so `style` takes the same props, `boxShadow` and gradient backgrounds included. It registers as its own host component (`LayoutView`), and its native `setFrame` also calls back to JS.

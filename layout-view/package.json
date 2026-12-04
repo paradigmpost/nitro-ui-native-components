@@ -20,6 +20,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./renderer": {
+      "types": "./src/renderer.ts",
+      "default": "./src/renderer.ts"
+    },
+    "./bundler": {
+      "types": "./bundler.ts",
+      "default": "./bundler.ts"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
@@ -27,6 +35,7 @@
   },
   "files": [
     "src",
+    "bundler.ts",
     "ios",
     "android",
     "nitro.json",

@@ -38,9 +38,12 @@ declare module 'nitro-ui-renderer' {
   }
 }
 
-// Registered as NitroUI's View is (components/View.ts), with the forked native view and style
-// setters, and the frame callback.
-const LayoutViewHost = registerView('LayoutView', () => new NativeLayoutView(), {
+/**
+ * The host component: NitroUI's `View`, forked (components/View.ts registers it the same way), plus
+ * `onFrameChange`, which the native view calls with each frame NitroUI's layout applies. Its type is
+ * the string `'LayoutView'`. `@nitro-ui-native-components/layout-view/renderer` exports it as `View`.
+ */
+export const LayoutViewHost = registerView('LayoutView', () => new NativeLayoutView(), {
   ...viewPropsSetters,
   style: (view, style, previousStyle) => {
     applyStyleProps(view, style, previousStyle, containerStylePropSetters)
@@ -60,8 +63,8 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
  * layout engine applies to it, including changes no React commit caused: a parent or sibling
  * resizing, the root rotating, a TextInput growing.
  *
- * It takes NitroUI's view props (`layout`, `style`, gestures, children). Unlike NitroUI's `View`,
- * it doesn't draw `boxShadow` or gradient backgrounds.
+ * It takes NitroUI's `View` props (`layout`, `style`, gestures, children) and draws what NitroUI's
+ * `View` draws.
  */
 export function LayoutView({ onLayout, ref, ...rest }: LayoutViewProps) {
   const node = useRef<NativeLayoutView | null>(null)
