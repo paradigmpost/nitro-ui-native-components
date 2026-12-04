@@ -1,0 +1,80 @@
+diff --git a/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt b/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
+index 8585dd6..f5f1b16 100644
+--- a/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
++++ b/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
+@@ -1,9 +1,18 @@
+ package com.margelo.nitro.layoutview
+ 
++import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.callAndForget
+ import com.margelo.nitro.renderer.*
+ 
+ class HybridView(override val nativeState: ViewState) :
+-  HybridContainerViewSpec(), NativeView, ViewOperations by nativeState {
++  HybridLayoutViewSpec(), NativeView, ViewOperations by nativeState {
++  override var onFrameChange: Callback<(x: Double, y: Double, width: Double, height: Double) -> Unit>? = null
++
++  override fun setFrame(frame: Frame) {
++    nativeState.setFrame(frame)
++    onFrameChange?.callAndForget(frame.x, frame.y, frame.width, frame.height)
++  }
++
+   init {
+     nativeState.bind(this)
+   }
+@@ -17,5 +26,7 @@ class HybridView(override val nativeState: ViewState) :
+     container.setBoxShadows(shadows)
+   }
+ 
+-  companion object : HybridContainerViewSpec.Companion
++  companion object : HybridLayoutViewSpec.Companion {
++    override fun constructor() = HybridView(ViewState(NitroViewGroup(AndroidHost.context)))
++  }
+ }
+diff --git a/ios/HybridContainerView.swift b/ios/HybridContainerView.swift
+index b2903e6..a896f16 100644
+--- a/ios/HybridContainerView.swift
++++ b/ios/HybridContainerView.swift
+@@ -2,7 +2,8 @@ internal import NitroUIRenderer
+ internal import NitroModules
+ internal import UIKit
+ 
+-final class HybridContainerView: HybridContainerViewSpec {
++final class HybridContainerView: HybridLayoutViewSpec {
++  var onFrameChange: (any Callback<(Double, Double, Double, Double), Void>)?
+   typealias AllowedChildrenType = any View
+ 
+   let view = NativeContainerView()
+diff --git a/src/fork/specs/ContainerView.nitro.ts b/src/fork/specs/ContainerView.nitro.ts
+index baf4626..c6bfd89 100644
+--- a/src/fork/specs/ContainerView.nitro.ts
++++ b/src/fork/specs/ContainerView.nitro.ts
+@@ -2,7 +2,7 @@ import { Android, iOS } from 'nitro-core'
+ import type { Point } from './Gestures/PanGestureRecognizer.nitro'
+ import type { View } from './View.nitro'
+ 
+-export * from '#nitro/ContainerView'
++export * from '#nitro/LayoutView'
+ 
+ /** Color stops and direction for a container's linear gradient background. */
+ export type LinearGradientOptions = {
+@@ -29,8 +29,11 @@ export type BoxShadowOptions = {
+ /** The native container created by {@linkcode Application.createView}. */
+ @Android({ language: 'kotlin', implementation: { className: 'HybridView' } })
+ @iOS({ language: 'swift', implementation: { className: 'HybridContainerView' } })
+-export declare class ContainerView extends View {
+-  protected constructor()
++export declare class LayoutView extends View {
++  public constructor()
++
++  /** LayoutView: called with each frame NitroUI's layout applies, relative to the parent. */
++  onFrameChange: ((x: number, y: number, width: number, height: number) => void) | undefined
+ 
+   /**
+    * Replaces the background with a linear gradient behind the children and border.
+@@ -42,3 +45,5 @@ export declare class ContainerView extends View {
+   /** Replaces all box shadows. The first is frontmost. Pass an empty array to clear. */
+   setBoxShadows(shadows: BoxShadowOptions[]): void
+ }
++
++export type { LayoutView as ContainerView }

@@ -1,2 +1,2 @@
 export { LayoutView, type LayoutChangeEvent, type LayoutRectangle, type LayoutViewProps } from './LayoutView'
-export type { NativeLayoutView } from './specs/NativeLayoutView.nitro'
+export type { LayoutView as NativeLayoutView } from './fork/specs/ContainerView.nitro'

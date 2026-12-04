@@ -1,6 +1,7 @@
-import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
+import { registerView, viewPropsSetters, type ViewProps } from 'nitro-ui-renderer'
 import { useCallback, useLayoutEffect, useRef, type Ref } from 'react'
-import { NativeLayoutView } from './specs/NativeLayoutView.nitro'
+import { LayoutView as NativeLayoutView } from './fork/specs/ContainerView.nitro'
+import { applyStyleProps, containerStylePropSetters } from './fork/StylePropSetters'
 
 /** A view's frame in points, relative to its parent, as React Native's `LayoutRectangle`. */
 export interface LayoutRectangle {
@@ -20,7 +21,7 @@ export interface LayoutChangeEvent {
 }
 
 /** Props of {@link LayoutView}. */
-export interface LayoutViewProps extends SharedViewProps {
+export type LayoutViewProps = ViewProps & {
   /**
    * Called once the view is laid out, and again whenever its frame changes, as React Native's
    * `onLayout`. It runs after the layout pass, never during a render.
@@ -29,18 +30,21 @@ export interface LayoutViewProps extends SharedViewProps {
   ref?: Ref<NativeLayoutView> | undefined
 }
 
-interface NativeLayoutViewProps extends SharedViewProps {
-  onFrameChange?: ((x: number, y: number, width: number, height: number) => void) | undefined
-}
+type FrameChange = (x: number, y: number, width: number, height: number) => void
 
 declare module 'nitro-ui-renderer' {
   interface ViewDefinitionMap {
-    LayoutView: { view: NativeLayoutView; props: NativeLayoutViewProps }
+    LayoutView: { view: NativeLayoutView; props: ViewProps & { onFrameChange?: FrameChange | undefined } }
   }
 }
 
+// Registered as NitroUI's View is (components/View.ts), with the forked native view and style
+// setters, and the frame callback.
 const LayoutViewHost = registerView('LayoutView', () => new NativeLayoutView(), {
   ...viewPropsSetters,
+  style: (view, style, previousStyle) => {
+    applyStyleProps(view, style, previousStyle, containerStylePropSetters)
+  },
   onFrameChange: (view, onFrameChange) => {
     view.onFrameChange = onFrameChange
   },
