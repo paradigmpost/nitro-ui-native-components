@@ -35,7 +35,8 @@
     "@types/react": "19.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
-    "react": "19.3.0"
+    "react": "19.3.0",
+    "rolldown": "^1.4.0"
   },
   "scripts": {
     "test": "node test/press-test.mjs && node test/hitslop-test.mjs"
