@@ -100,7 +100,10 @@ interface HostBehaviour {
   ref: Ref<HostInstance> | undefined;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
   hidden: boolean;
-  /** The view reports its own frames (a `LayoutView`): pass it the returned `onFrame`. */
+  /**
+   * The view reports its own frames (`reportsFrames`): pass it the returned `onFrame` as
+   * `onFrameChange` while `onLayout` is given.
+   */
   native?: boolean;
 }
 
@@ -111,7 +114,7 @@ interface HostBehaviour {
  * - `display: 'none'`, through `setHidden()`.
  *
  * Returns the ref to put on the NitroUI view, the instance handed to event handlers, and the frame
- * callback for a `native` view.
+ * callback (`onFrameChange`) for a `native` view.
  */
 export function useHostInstance({ ref, onLayout, hidden, native = false }: HostBehaviour) {
   const nativeRef = useRef<NitroView | null>(null);

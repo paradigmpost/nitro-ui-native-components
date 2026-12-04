@@ -9,7 +9,7 @@
 export { Pressable } from './Pressable';
 export { PressScope, usePressDepth, usePressRecognizer, type PressHandlers } from './press';
 export { createPressEvent, createSyntheticEvent, useHostInstance, useLatest } from './instance';
-export { scheduleLayoutCheck, useLayoutEvents } from './layout';
+export { reportsFrames, scheduleLayoutCheck, useLayoutEvents, type FrameChange } from './layout';
 export { normalizeHitSlop, splitForHitSlop } from './hitSlop';
 export { resolveInteraction, useMergedRecognizers } from './interaction';
 export type * from './types';

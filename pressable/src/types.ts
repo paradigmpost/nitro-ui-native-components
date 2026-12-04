@@ -1,7 +1,7 @@
 // Prop and event types for NitroUI views with React Native's behaviour: refs (`measure`), `onLayout`,
 // press, hitSlop and accessibility keep React Native's shapes. Styling is NitroUI's own `layout` and
 // `style`. Moved from @nitro-primitives/host, which builds its View, Text and Image on them.
-import type { ComponentType, ReactNode, Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type {
   ColorValue,
   LayoutLength,
@@ -229,21 +229,4 @@ export interface PressableProps extends Omit<HostViewProps, 'layout'> {
   android_ripple?: unknown;
   android_disableSound?: boolean | null;
   unstable_pressDelay?: number;
-  /**
-   * A view that reports its own frame, such as @nitro-ui-native-components/layout-view's
-   * `LayoutView`. With `onLayout`, the Pressable draws it in place of NitroUI's `View`, so
-   * `onLayout` also fires when a parent or sibling resizes it without re-rendering it.
-   */
-  layoutView?: ComponentType<LayoutViewComponentProps>;
-}
-
-/** What a Pressable passes the `layoutView` it draws. */
-export interface LayoutViewComponentProps {
-  ref: Ref<never>;
-  layout: NitroLayoutProps | undefined;
-  style: NitroStyleProps | undefined;
-  gestureRecognizers: NitroGestureRecognizers | undefined;
-  isUserInteractionEnabled: boolean | undefined;
-  onLayout: (event: { nativeEvent: { layout: LayoutRectangle } }) => void;
-  children: ReactNode;
 }

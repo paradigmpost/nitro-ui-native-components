@@ -1,14 +1,16 @@
 // `onLayout` on NitroUI, whose views have no layout events. Two paths, one per kind of view:
 //
-// - Native (the good path): a view that reports its own frames, such as
-//   @nitro-ui-native-components/layout-view's `LayoutView`, whose Swift and Kotlin `setFrame`
-//   call back each time NitroUI's layout engine applies a new frame. It sees every change,
-//   including a parent or sibling resizing the view with no React commit reaching it.
-// - Read (the fallback): any other NitroUI view. NitroUI solves layout synchronously before React
-//   runs layout effects, so a layout effect reads a final frame. Each view reads its own after it
-//   renders, and every commit and root resize queues one microtask that re-reads all of them, so
-//   a view moved by a commit elsewhere reports it too. A change with neither (a TextInput growing
-//   as the user types) is seen at the next commit.
+// - Native (the good path): NitroUI's `View` when it is @nitro-ui-native-components/layout-view's
+//   (that package's bundler plugin swaps it in for NitroUI's), whose Swift and Kotlin `setFrame`
+//   call `onFrameChange` each time NitroUI's layout engine applies a new frame. It sees every
+//   change, including a parent or sibling resizing the view with no React commit reaching it.
+// - Read (the fallback): any other NitroUI view (Text, Image, or a `View` without the swap).
+//   NitroUI solves layout synchronously before React runs layout effects, so a layout effect reads
+//   a final frame. Each view reads its own after it renders, and each commit of a view using this
+//   hook, and each root resize, queues one microtask that re-reads all of them, so a view moved by
+//   such a commit elsewhere reports it too. NitroUI has no hook for other commits (a plain NitroUI
+//   view resizing) or for changes without a commit (a TextInput growing as the user types): those
+//   are seen at the next commit that is.
 //
 // Both report through `useLayoutEvents`, which calls `onLayout` only for a frame it hasn't reported.
 import { useCallback, useLayoutEffect, useRef } from 'react';
@@ -16,6 +18,23 @@ import { createSyntheticEvent } from './instance';
 import type { HostInstance, LayoutChangeEvent, LayoutRectangle } from './types';
 
 type Check = () => void;
+
+/** The native frame callback a `LayoutView` takes: `onFrameChange`. */
+export type FrameChange = (x: number, y: number, width: number, height: number) => void;
+
+/**
+ * Whether a component reports its own frames through `onFrameChange`: it is
+ * @nitro-ui-native-components/layout-view's host component, whose type is the string
+ * `'LayoutView'`, or a component marked `reportsFrames = true` because it hands `onFrameChange` to
+ * one (nitro-ui-css's className-aware `View` does). Pass the `View` imported from
+ * nitro-ui-renderer: it is `LayoutView` when layout-view's bundler plugin swaps it in.
+ */
+export function reportsFrames(component: unknown): boolean {
+  return (
+    component === 'LayoutView' ||
+    (typeof component === 'function' && (component as { reportsFrames?: unknown }).reportsFrames === true)
+  );
+}
 
 const checks = new Set<Check>();
 let scheduled = false;
@@ -43,23 +62,24 @@ interface Framed {
 
 /**
  * Calls `onLayout` for a view's frames. With `native`, the view reports them itself: pass the
- * returned function as its frame callback (`LayoutView`'s `onLayout`). Otherwise the frame is read
- * from `view` after each render and each layout check. `target` is the event's target.
+ * returned function as its `onFrameChange` while `onLayout` is given (only then, so other views
+ * make no JS calls). Otherwise the frame is read from `view` after each render and each layout
+ * check. `target` is the event's target.
  */
 export function useLayoutEvents(
   view: { readonly current: Framed | null },
   onLayout: ((event: LayoutChangeEvent) => void) | undefined,
   target: () => unknown,
   native: boolean
-): (event: { nativeEvent: { layout: LayoutRectangle } }) => void {
+): FrameChange {
   const state = useRef<{ onLayout: typeof onLayout; target: typeof target; last: LayoutRectangle | null }>({
     onLayout,
     target,
     last: null,
   });
-  // Set during render, as useLatest does: a child LayoutView reports its first frame from its own
-  // layout effect, which runs before this component's. Frames reported are forgotten when
-  // onLayout goes away, so a new one gets the current frame.
+  // Set during render, as useLatest does: a native view can report its first frame before this
+  // component's layout effects run. Frames reported are forgotten when onLayout goes away, so a
+  // new one gets the current frame.
   state.current.onLayout = onLayout;
   state.current.target = target;
   if (!onLayout) state.current.last = null;
@@ -85,7 +105,8 @@ export function useLayoutEvents(
     if (frame) report(frame);
   }, [view, report]);
 
-  const reads = !native && onLayout !== undefined;
+  const listening = onLayout !== undefined;
+  const reads = !native && listening;
   // No dependency list: a frame can change on any commit that reaches this component. Every
   // view's commit, read or not, schedules a check of the reading views, so one moved by a commit
   // elsewhere reports it.
@@ -93,6 +114,11 @@ export function useLayoutEvents(
     if (reads) read();
     scheduleLayoutCheck();
   });
+  // A native view reports a frame when it changes, so one applied before onLayout was given is
+  // read once. NitroUI solves layout before layout effects run, so the frame is current.
+  useLayoutEffect(() => {
+    if (native && listening) read();
+  }, [native, listening, read]);
   useLayoutEffect(() => {
     if (!reads) return;
     checks.add(read);
@@ -100,5 +126,5 @@ export function useLayoutEvents(
       checks.delete(read);
     };
   }, [reads, read]);
-  return useCallback((event) => report(event.nativeEvent.layout), [report]);
+  return useCallback<FrameChange>((x, y, width, height) => report({ x, y, width, height }), [report]);
 }
