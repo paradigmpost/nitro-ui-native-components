@@ -1,14 +1,13 @@
 import { View as NitroView } from 'nitro-ui-renderer';
 import { useCallback, useMemo, useRef, type ComponentType, type ReactNode, type Ref } from 'react';
 import { normalizeHitSlop, splitForHitSlop } from './hitSlop';
-import { createSyntheticEvent, useHostInstance, useLatest } from './instance';
+import { useHostInstance, useLatest } from './instance';
 import { resolveInteraction } from './interaction';
 import { PressScope, usePressDepth, usePressRecognizer } from './press';
 import type {
   HostInstance,
   HostViewProps,
   LayoutChangeEvent,
-  LayoutRectangle,
   LayoutViewComponentProps,
   NitroGestureRecognizers,
   NitroLayoutProps,
@@ -127,18 +126,12 @@ function PressableView(props: {
   children: ReactNode;
 }) {
   const { host: Host } = props;
-  const { nativeRef, instance } = useHostInstance({
+  const { nativeRef, onFrame } = useHostInstance({
     ref: props.ref,
-    onLayout: Host ? undefined : props.onLayout,
+    onLayout: props.onLayout,
     hidden: props.hidden === true,
+    native: Host !== undefined,
   });
-  const onLayout = useLatest(props.onLayout);
-  const report = useCallback(
-    (event: { nativeEvent: { layout: LayoutRectangle } }) => {
-      onLayout.current?.(createSyntheticEvent('layout', { layout: event.nativeEvent.layout }, instance));
-    },
-    [onLayout, instance]
-  );
   const interaction = resolveInteraction(props.isUserInteractionEnabled, props.pointerEvents);
   if (Host) {
     return (
@@ -148,7 +141,7 @@ function PressableView(props: {
         style={props.style}
         gestureRecognizers={props.gestureRecognizers}
         isUserInteractionEnabled={interaction}
-        onLayout={report}
+        onLayout={onFrame}
       >
         {props.children}
       </Host>

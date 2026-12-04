@@ -1,9 +1,9 @@
 import { useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref, type RefObject } from 'react';
+import { useLayoutEvents } from './layout';
 import type {
   GestureResponderEvent,
   HostInstance,
   LayoutChangeEvent,
-  LayoutRectangle,
   NativeSyntheticEvent,
   NativeTouchEvent,
   NitroView,
@@ -100,44 +100,25 @@ interface HostBehaviour {
   ref: Ref<HostInstance> | undefined;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
   hidden: boolean;
+  /** The view reports its own frames (a `LayoutView`): pass it the returned `onFrame`. */
+  native?: boolean;
 }
 
 /**
  * Wires a NitroUI view to the React Native behaviour every host component shares:
  * - a ref exposing `measure()` and `measureInWindow()`;
- * - `onLayout`, called from a layout effect. NitroUI solves layout synchronously before React's
- *   layout effects run, so the frame read here is final for this commit;
+ * - `onLayout`, from the frames a `native` view reports, or else read from the view (layout.ts);
  * - `display: 'none'`, through `setHidden()`.
  *
- * Returns the ref to put on the NitroUI view, and the instance handed to event handlers.
+ * Returns the ref to put on the NitroUI view, the instance handed to event handlers, and the frame
+ * callback for a `native` view.
  */
-export function useHostInstance({ ref, onLayout, hidden }: HostBehaviour) {
+export function useHostInstance({ ref, onLayout, hidden, native = false }: HostBehaviour) {
   const nativeRef = useRef<NitroView | null>(null);
   const instance = useMemo(() => createHostInstance(nativeRef), []);
   useImperativeHandle(ref, () => instance, [instance]);
 
-  const onLayoutRef = useLatest(onLayout);
-  const lastLayout = useRef<LayoutRectangle | null>(null);
-  // No dependency list: a frame can change on any commit that reaches this component.
-  // A parent resizing without re-rendering this component is missed; see the README.
-  useLayoutEffect(() => {
-    const view = nativeRef.current;
-    if (!view || !onLayoutRef.current) return;
-    const frame = view.getFrame();
-    const last = lastLayout.current;
-    if (
-      last &&
-      last.x === frame.x &&
-      last.y === frame.y &&
-      last.width === frame.width &&
-      last.height === frame.height
-    ) {
-      return;
-    }
-    const layout = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
-    lastLayout.current = layout;
-    onLayoutRef.current(createSyntheticEvent('layout', { layout }, instance));
-  });
+  const onFrame = useLayoutEvents(nativeRef, onLayout, () => instance, native);
 
   const wasHidden = useRef(false);
   useLayoutEffect(() => {
@@ -146,5 +127,5 @@ export function useHostInstance({ ref, onLayout, hidden }: HostBehaviour) {
     nativeRef.current?.setHidden(hidden);
   }, [hidden]);
 
-  return { nativeRef, instance };
+  return { nativeRef, instance, onFrame };
 }

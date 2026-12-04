@@ -14,11 +14,11 @@ import os from 'node:os';
 const { rolldown } = await import(createRequire(path.join(process.cwd(), 'noop.js')).resolve('rolldown'));
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-// The session imports React only through instance.ts's hooks, which it never calls.
+// The session imports React only through instance.ts's and layout.ts's hooks, which it never calls.
 const MOCKS = {
   'nitro-ui-renderer':
     'export const GestureRecognizerState = { Possible: 0, Began: 1, Changed: 2, Ended: 3, Cancelled: 4, Failed: 5 };',
-  react: 'const hook = () => {}; export { hook as useImperativeHandle, hook as useLayoutEffect, hook as useMemo, hook as useRef };',
+  react: 'const hook = () => {}; export { hook as useCallback, hook as useImperativeHandle, hook as useLayoutEffect, hook as useMemo, hook as useRef };',
 };
 const bundle = await rolldown({
   input: path.join(root, 'src/pressSession.ts'),
