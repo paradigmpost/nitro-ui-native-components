@@ -24,7 +24,7 @@ final class HybridContainerView: HybridLayoutViewSpec {
     try view.setBackgroundGradient(gradient)
   }
 
-  func setBoxShadows(shadows: [BoxShadowOptions]) throws {
+  func setBoxShadows(shadows: [BoxShadowOptions], renderEffectOnAndroid _: Bool?) throws {
     try view.setBoxShadows(shadows)
   }
 }

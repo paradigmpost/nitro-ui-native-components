@@ -21,9 +21,9 @@ class HybridView(override val nativeState: ViewState) :
     nativeState.setBackgroundGradient(gradient)
   }
 
-  override fun setBoxShadows(shadows: Array<BoxShadowOptions>) {
+  override fun setBoxShadows(shadows: Array<BoxShadowOptions>, renderEffectOnAndroid: Boolean?) {
     val container = nativeState.view as NitroViewGroup
-    container.setBoxShadows(shadows)
+    container.setBoxShadows(shadows, renderEffectOnAndroid == true)
   }
 
   companion object : HybridLayoutViewSpec.Companion {

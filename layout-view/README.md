@@ -9,7 +9,7 @@ A [NitroUI](https://nitro-ui.com/docs/) view with React Native's `onLayout`. Nit
 bun add @nitro-ui-native-components/layout-view
 ```
 
-It needs `nitro-ui-renderer` 0.3.x (it forks NitroUI 0.3.0's `View`) and React 19. It has native code: add it to the app's `modules` in `app.json`, then run `bun run nitro-ui prepare` and rebuild the native app.
+It needs `nitro-ui-renderer` 0.4.x (it forks NitroUI 0.4.0's `View`) and React 19. It has native code: add it to the app's `modules` in `app.json`, then run `bun run nitro-ui prepare` and rebuild the native app.
 
 ```json
 {
@@ -48,7 +48,7 @@ import { LayoutView } from "@nitro-ui-native-components/layout-view";
 
 `nitro-ui-renderer` then resolves to `@nitro-ui-native-components/layout-view/renderer` for every importer but this package: NitroUI's renderer, with `View` replaced by `LayoutView`'s host component. That component's type is `'LayoutView'`, and it takes `onFrameChange(x, y, width, height)`, NitroUI's `View` props otherwise. Without `onFrameChange` it costs what NitroUI's `View` does. `@nitro-ui-native-components/pressable` (its `Pressable` and `useHostInstance`), `@nitro-primitives/host` and `nitro-ui-css` check for it (`reportsFrames(View)`) and take their `onLayout` from it; without the plugin they read frames after commits instead.
 
-The plugin swaps only when the installed `nitro-ui-renderer` is in this package's peer range (`~0.3.0`: the NitroUI this forks). Otherwise it warns and leaves `View` alone.
+The plugin swaps only when the installed `nitro-ui-renderer` is in this package's peer range (`~0.4.0`: the NitroUI this forks). Otherwise it warns and leaves `View` alone.
 
 ## Differences from NitroUI's `View`
 

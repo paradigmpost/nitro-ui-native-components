@@ -21,10 +21,11 @@ internal fun ViewState.setBackgroundGradient(gradient: LinearGradientOptions) {
   )
 }
 
-internal fun NitroViewGroup.setBoxShadows(shadows: Array<BoxShadowOptions>) {
+internal fun NitroViewGroup.setBoxShadows(shadows: Array<BoxShadowOptions>, useRenderEffectForOutsets: Boolean) {
   setBoxShadows(
     shadows.map {
       RendererBoxShadowOptions(it.offsetX, it.offsetY, it.blurRadius, it.spreadDistance, it.color, it.inset)
     }.toTypedArray(),
+    useRenderEffectForOutsets,
   )
 }

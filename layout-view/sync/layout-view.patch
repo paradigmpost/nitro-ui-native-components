@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt b/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
-index 8585dd6..f5f1b16 100644
+index 416779a..1af9314 100644
 --- a/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
 +++ b/android/src/main/java/com/margelo/nitro/layoutview/HybridView.kt
 @@ -1,9 +1,18 @@
@@ -23,7 +23,7 @@ index 8585dd6..f5f1b16 100644
      nativeState.bind(this)
    }
 @@ -17,5 +26,7 @@ class HybridView(override val nativeState: ViewState) :
-     container.setBoxShadows(shadows)
+     container.setBoxShadows(shadows, renderEffectOnAndroid == true)
    }
  
 -  companion object : HybridContainerViewSpec.Companion
@@ -32,7 +32,7 @@ index 8585dd6..f5f1b16 100644
 +  }
  }
 diff --git a/ios/HybridContainerView.swift b/ios/HybridContainerView.swift
-index b2903e6..a896f16 100644
+index 9d5ab8d..1b19a4b 100644
 --- a/ios/HybridContainerView.swift
 +++ b/ios/HybridContainerView.swift
 @@ -2,7 +2,8 @@ internal import NitroUIRenderer
@@ -46,7 +46,7 @@ index b2903e6..a896f16 100644
  
    let view = NativeContainerView()
 diff --git a/src/fork/specs/ContainerView.nitro.ts b/src/fork/specs/ContainerView.nitro.ts
-index baf4626..c6bfd89 100644
+index 2007b54..9114d87 100644
 --- a/src/fork/specs/ContainerView.nitro.ts
 +++ b/src/fork/specs/ContainerView.nitro.ts
 @@ -2,7 +2,7 @@ import { Android, iOS } from 'nitro-core'
@@ -72,9 +72,9 @@ index baf4626..c6bfd89 100644
  
    /**
     * Replaces the background with a linear gradient behind the children and border.
-@@ -42,3 +45,5 @@ export declare class ContainerView extends View {
-   /** Replaces all box shadows. The first is frontmost. Pass an empty array to clear. */
-   setBoxShadows(shadows: BoxShadowOptions[]): void
+@@ -45,3 +48,5 @@ export declare class ContainerView extends View {
+    */
+   setBoxShadows(shadows: BoxShadowOptions[], renderEffectOnAndroid?: boolean): void
  }
 +
 +export type { LayoutView as ContainerView }

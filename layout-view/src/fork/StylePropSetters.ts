@@ -134,10 +134,19 @@ function normalizeBoxShadow(shadow: BoxShadow): BoxShadowOptions {
 // 0xff0000ff) still reach native, which keeps its own equality check.
 // The comparison is inlined and stops at the first difference: on Hermes, a helper call or
 // every() made the comparison cost more than it saved when shadows change on every render.
-containerStylePropSetters.set("boxShadow", (view, props, _, previousProps) => {
+const setBoxShadows: PropSetter<ContainerView, StyleProps, PropertyKey> = (view, props, key, previousProps) => {
   const shadows = props.boxShadow;
   const previous = previousProps?.boxShadow;
-  if (shadows !== undefined && previous !== undefined && shadows.length === previous.length) {
+  if (shadows === undefined && previous === undefined) {
+    return;
+  }
+  const renderer = props.androidBoxShadowRenderer;
+  const rendererChanged = renderer !== previousProps?.androidBoxShadowRenderer;
+  // When both styles change, the renderer style setter sends the final pair.
+  if (rendererChanged && key === "boxShadow") {
+    return;
+  }
+  if (rendererChanged === false && shadows !== undefined && previous !== undefined && shadows.length === previous.length) {
     let index = 0;
     for (; index < shadows.length; index++) {
       const shadow = shadows[index];
@@ -160,8 +169,12 @@ containerStylePropSetters.set("boxShadow", (view, props, _, previousProps) => {
       return;
     }
   }
-  view.setBoxShadows(shadows?.map(normalizeBoxShadow) ?? []);
-});
+  const options = shadows?.map(normalizeBoxShadow) ?? [];
+  const renderEffectOnAndroid = renderer === "renderEffect";
+  view.setBoxShadows(options, renderEffectOnAndroid);
+};
+containerStylePropSetters.set("boxShadow", setBoxShadows);
+containerStylePropSetters.set("androidBoxShadowRenderer", setBoxShadows);
 
 export const imageStylePropSetters = new Map<keyof ImageStyleProps, PropSetter<ImageView, ImageStyleProps, PropertyKey>>(
   stylePropSetters,
