@@ -177,8 +177,8 @@ const NativeTextFieldHost = registerView('TextFieldView', () => new TextFieldVie
 })
 
 /**
- * A platform text field, like React Native's `TextInput`: UIKit's on iOS, Compose's
- * `BasicTextField` on Android. It fills the width it is given and is as tall as its text. It has
+ * A platform text field, like React Native's `TextInput`: UIKit's on iOS, an
+ * `EditText` on Android. It fills the width it is given and is as tall as its text. It has
  * no border or background of its own; text colour, size, weight and alignment are props.
  */
 export function TextField({

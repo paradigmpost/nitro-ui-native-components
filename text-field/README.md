@@ -1,6 +1,6 @@
 # @nitro-ui-native-components/text-field
 
-A platform text field for [NitroUI](https://nitro-ui.com/docs/), like React Native's `TextInput`: `UITextField` (or `UITextView` when multiline) on iOS, Jetpack Compose's `BasicTextField` on Android. It fills the width it is given and is as tall as its text. It has no border or background of its own; text colour, size, weight and alignment are props.
+A platform text field for [NitroUI](https://nitro-ui.com/docs/), like React Native's `TextInput`: `UITextField` (or `UITextView` when multiline) on iOS, an `EditText` on Android. It fills the width it is given and is as tall as its text. It has no border or background of its own; text colour, size, weight and alignment are props.
 
 It is react-native-nitro-ui's `TextField`, copied from `nitro-native-controls` into a package of its own. Its native module (`NitroTextField`, Kotlin package `com.margelo.nitro.textfield`) and host component (`TextFieldView`) are named apart from `nitro-native-controls`, so both can be installed.
 
@@ -47,7 +47,7 @@ A `ref` gives `focus()` and `blur()`.
 
 - `src/specs/TextFieldView.nitro.ts`: the Nitro spec. Nitrogen generates the bindings into `nitrogen/generated` (not committed): run `bun run specs` after changing it.
 - `ios/`: `HybridTextFieldView`, the shared UIKit field (`ios/TextField`) and the SwiftUI host that measures it for NitroUI's layout (`ios/core`).
-- `android/`: `HybridTextFieldView` and the Kotlin it needs, in `com.margelo.nitro.textfield`.
+- `android/`: `HybridTextFieldView` and its `EditText` (`NitroTextFieldEditText`), plain Android views with no Compose, in `com.margelo.nitro.textfield`. It needs nothing beyond NitroUI's runtime, so there is no `nitro-ui.gradle`.
 
 ## License
 

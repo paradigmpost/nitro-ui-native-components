@@ -5,7 +5,7 @@ export * from '#nitro/TextFieldView'
 
 /**
  * An unstyled platform text field, like React Native's `TextInput`: `UITextField` (or `UITextView`
- * when multiline) on iOS, Compose `BasicTextField` on Android. The `TextField` component is the API; this is its native view.
+ * when multiline) on iOS, an `EditText` on Android. The `TextField` component is the API; this is its native view.
  */
 @iOS({ language: 'swift', implementation: { className: 'HybridTextFieldView' } })
 @Android({ language: 'kotlin', implementation: { className: 'HybridTextFieldView' } })
