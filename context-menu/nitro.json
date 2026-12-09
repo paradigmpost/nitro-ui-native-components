@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["contextmenu"],
+  "apple": {
+    "moduleName": "NitroContextMenu"
+  },
+  "android": {
+    "namespace": ["contextmenu"],
+    "cxxLibName": "NitroContextMenu"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

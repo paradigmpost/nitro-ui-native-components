@@ -1,0 +1,51 @@
+{
+  "name": "@nitro-ui-native-components/context-menu",
+  "version": "0.1.0",
+  "description": "A NitroUI view whose children open a native context menu on a long press",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "nitro-ui",
+    "context-menu",
+    "menu",
+    "react"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "files": [
+    "src",
+    "ios",
+    "android",
+    "nitro.json",
+    "Package.swift"
+  ],
+  "peerDependencies": {
+    "nitro-core": "*",
+    "nitro-ui-renderer": "~0.4.0",
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.4.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0"
+  },
+  "scripts": {
+    "specs": "bun run --bun nitrogen",
+    "typecheck": "tsc -p ."
+  }
+}
