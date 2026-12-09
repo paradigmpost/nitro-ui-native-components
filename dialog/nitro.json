@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["dialog"],
+  "apple": {
+    "moduleName": "NitroDialog"
+  },
+  "android": {
+    "namespace": ["dialog"],
+    "cxxLibName": "NitroDialog"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
