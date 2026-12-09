@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["segmentedcontrol"],
+  "apple": {
+    "moduleName": "NitroSegmentedControl"
+  },
+  "android": {
+    "namespace": ["segmentedcontrol"],
+    "cxxLibName": "NitroSegmentedControl"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
