@@ -1,6 +1,6 @@
 # @nitro-ui-native-components/progress
 
-The platform progress indicator for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's `ProgressView` on iOS, Material 3's progress indicators on Android. It is react-native-nitro-ui's `Progress`, copied out of `nitro-native-controls` into a package of its own.
+The platform progress indicator for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's `ProgressView` on iOS, Material Components' Material 3 progress indicators on Android. It is react-native-nitro-ui's `Progress`, copied out of `nitro-native-controls` into a package of its own, with its Android side rewritten from Jetpack Compose to Android views.
 
 ```sh
 bun add @nitro-ui-native-components/progress
@@ -14,7 +14,15 @@ It needs `nitro-ui-renderer` 0.4.x and React 19. It has native code: add it to t
 }
 ```
 
-On Android its Kotlin is Jetpack Compose: NitroUI's runtime library must apply the Compose compiler plugin and build against compileSdk 37 (`android/nitro-ui.gradle`).
+On Android it uses Material Components (`com.google.android.material`), which NitroUI's runtime already depends on: no Compose, and no Gradle script of its own.
+
+| `variant` | Android | iOS |
+| --- | --- | --- |
+| `'linear'` | `LinearProgressIndicator` | `ProgressView`, `.linear` |
+| `'circular'` | `CircularProgressIndicator` | `ProgressView`, `.circular` |
+| `'loading'` | `LoadingIndicator` | `ProgressView`, `.circular` |
+
+Android's indicators use the Material 3 Expressive theme over dynamic colour (Android 12+).
 
 ## Usage
 
@@ -40,7 +48,7 @@ NitroUI's view props (`layout`, `style`, gesture recognizers), and:
 | `trackColor` | `ColorValue` | The track's colour (the container's for a contained loading indicator). Android only. |
 | `accessibilityLabel` | `string` | |
 
-An indeterminate indicator animates only while it is in a window.
+An indeterminate indicator animates only while it is in a window. Material Components' `LoadingIndicator` has no determinate form, so on Android `variant="loading"` always animates; its `value` reaches accessibility only.
 
 ## Alongside nitro-native-controls
 
