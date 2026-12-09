@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["picker"],
+  "apple": {
+    "moduleName": "NitroPicker"
+  },
+  "android": {
+    "namespace": ["picker"],
+    "cxxLibName": "NitroPicker"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
