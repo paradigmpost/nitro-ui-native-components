@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["slider"],
+  "apple": {
+    "moduleName": "NitroSlider"
+  },
+  "android": {
+    "namespace": ["slider"],
+    "cxxLibName": "NitroSlider"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
