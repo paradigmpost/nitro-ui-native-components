@@ -8,11 +8,11 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 /**
- * The SegmentedControl in NitroUI: react-native-nitro-ui's Material 3 connected button group in a
- * NitroUI view.
+ * The SegmentedControl in NitroUI: a Material 3 connected button group (`MaterialButtonToggleGroup`)
+ * in a NitroUI view. See [SegmentedControlHost].
  */
 class HybridSegmentedControlView private constructor(
-  private val host: NitroComposeControlHost<SegmentedControlModel>,
+  private val host: SegmentedControlHost,
   override val nativeState: ViewState,
 ) : HybridSegmentedControlViewSpec(), NativeView, ViewOperations by nativeState {
   init {
@@ -108,6 +108,7 @@ class HybridSegmentedControlView private constructor(
       model.state.displayed = shown.toDouble()
       model.displayed = shown
     }
+    host.render()
     if (sizeMayHaveChanged) {
       sizeMayHaveChanged = false
       host.noteSizeMayHaveChanged()
@@ -116,8 +117,7 @@ class HybridSegmentedControlView private constructor(
 
   companion object : HybridSegmentedControlViewSpec.Companion {
     override fun constructor(): HybridSegmentedControlView {
-      val host = NitroComposeControlHost(AndroidHost.context, SegmentedControlModel()) { model -> SegmentedControlContent(model) }
-      host.sizing = NitroControlSizing.INTRINSIC
+      val host = SegmentedControlHost(AndroidHost.context)
       return HybridSegmentedControlView(host, ViewState(host, host.measure))
     }
   }

@@ -1,6 +1,6 @@
 # @nitro-ui-native-components/segmented-control
 
-The platform segmented control for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's segmented `Picker` on iOS, a Material 3 connected button group on Android. It is react-native-nitro-ui's `SegmentedControl`, copied out of `nitro-native-controls` into its own package.
+The platform segmented control for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's segmented `Picker` on iOS, a Material 3 connected button group on Android. It is react-native-nitro-ui's `SegmentedControl`, copied out of `nitro-native-controls` into its own package. On Android it is built from plain views (Material Components' `MaterialButtonToggleGroup` of outlined `MaterialButton`s), not Jetpack Compose.
 
 ```sh
 bun add @nitro-ui-native-components/segmented-control
