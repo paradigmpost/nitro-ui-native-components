@@ -1,6 +1,6 @@
 # @nitro-ui-native-components/switch
 
-The platform switch for [NitroUI](https://nitro-ui.com/docs/): a SwiftUI `Toggle` with the `.switch` style on iOS, a Material 3 switch on Android. It sizes itself to the control.
+The platform switch for [NitroUI](https://nitro-ui.com/docs/): a SwiftUI `Toggle` with the `.switch` style on iOS, Material Components' Material 3 `MaterialSwitch` (an Android View, no Jetpack Compose) on Android. It sizes itself to the control.
 
 ```sh
 bun add @nitro-ui-native-components/switch
@@ -39,7 +39,7 @@ A controlled switch shows the user's change at once, without waiting for React. 
 
 ## Origin
 
-Copied from `nitro-native-controls` in react-native-nitro-ui (its `Switch`, the native views and the shared model and content they use), under its own Nitro module (`NitroSwitch`, `com.margelo.nitro.nitroswitch`) and hybrid object (`SwitchView`), so both packages can be installed together.
+Copied from `nitro-native-controls` in react-native-nitro-ui (its `Switch`, the native views and the shared model and content they use), under its own Nitro module (`NitroSwitch`, `com.margelo.nitro.nitroswitch`) and hybrid object (`SwitchView`), so both packages can be installed together. The Android side is rewritten: nitro-native-controls hosts a Jetpack Compose `Switch`, this package a `MaterialSwitch`, themed Material 3 Expressive over dynamic colour, as the Compose version was.
 
 ## License
 

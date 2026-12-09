@@ -4,8 +4,8 @@ import type { View } from 'nitro-ui-renderer/hybrids'
 export * from '#nitro/SwitchView'
 
 /**
- * The platform switch: SwiftUI `Toggle` with the `.switch` style on iOS, Material 3 `Switch` on
- * Android. The `Switch` component is the API; this is its native view.
+ * The platform switch: SwiftUI `Toggle` with the `.switch` style on iOS, Material Components'
+ * Material 3 `MaterialSwitch` on Android. The `Switch` component is the API; this is its native view.
  */
 @iOS({ language: 'swift', implementation: { className: 'HybridSwitchView' } })
 @Android({ language: 'kotlin', implementation: { className: 'HybridSwitchView' } })

@@ -8,72 +8,94 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 /**
- * The Switch in NitroUI: react-native-nitro-ui's Material 3 `Switch` (`SwitchContent`, copied) in a
- * NitroUI view.
+ * The Switch in NitroUI: a Material 3 [com.google.android.material.materialswitch.MaterialSwitch]
+ * in a NitroUI view.
  */
 class HybridSwitchView private constructor(
-  private val host: NitroComposeControlHost<SwitchModel>,
+  private val host: SwitchHost,
   override val nativeState: ViewState,
 ) : HybridSwitchViewSpec(), NativeView, ViewOperations by nativeState {
+  /** Event-count handshake. It decides what the switch shows. */
+  private val state = NitroUiControlledValue(false)
+  private var didApplyDefault = false
+
+  /** Set while native writes the switch, so the listener sees only the user's changes. */
+  private var applying = false
+
+  private var onChange: ((Boolean, Double) -> Unit)? = null
+
   init {
     nativeState.bind(this)
     host.markLayoutDirty = { nativeState.layoutNode.markDirty() }
+    host.control.setOnCheckedChangeListener { _, requested ->
+      if (applying) return@setOnCheckedChangeListener
+      // Optimistic: the switch already shows the new value, before React has seen the event.
+      val eventCount = state.user(requested)
+      onChange?.invoke(requested, eventCount.toDouble())
+    }
   }
 
-  private val model: SwitchModel
-    get() = host.model
+  /** Shows [state]'s value. The switch animates only once it is laid out in a window. */
+  private fun showDisplayed() {
+    if (host.control.isChecked == state.displayed) return
+    applying = true
+    try {
+      host.control.isChecked = state.displayed
+    } finally {
+      applying = false
+    }
+  }
 
   // Setters store; the event-count handshake is settled in `afterUpdate()`.
 
   override var value: Boolean?
-    get() = model.state.js
+    get() = state.js
     set(next) {
-      model.state.js = next
+      state.js = next
     }
 
-  override var defaultValue: Boolean?
-    get() = model.defaultValue
+  override var defaultValue: Boolean? = null
     set(next) {
-      model.defaultValue = next
-      if (model.state.js != null || model.didApplyDefault || next == null) return
-      model.didApplyDefault = true
-      if (next != model.state.displayed) {
-        model.state.displayed = next
-        model.displayed = next
+      field = next
+      if (state.js != null || didApplyDefault || next == null) return
+      didApplyDefault = true
+      if (next != state.displayed) {
+        state.displayed = next
+        showDisplayed()
       }
     }
 
   override var mostRecentEventCount: Double
-    get() = model.state.jsEvents.toDouble()
+    get() = state.jsEvents.toDouble()
     set(next) {
-      model.state.jsEvents = next.toInt()
+      state.jsEvents = next.toInt()
     }
 
-  override var disabled: Boolean
-    get() = !model.enabled
+  override var disabled: Boolean = false
     set(next) {
-      model.enabled = !next
+      field = next
+      host.control.isEnabled = !next
     }
 
-  private var tintRGBA: Double? = null
-  override var tintColor: Double?
-    get() = tintRGBA
+  override var tintColor: Double? = null
     set(next) {
-      tintRGBA = next
-      // NitroUI colours are 0xRRGGBBAA; the shared content takes ARGB.
-      model.checkedTrackColor = next?.let { ViewState.colorToArgb(it) }
+      if (next == field) return
+      field = next
+      // NitroUI colours are 0xRRGGBBAA; Android's are ARGB.
+      host.setCheckedTrackColor(next?.let { ViewState.colorToArgb(it) })
     }
 
-  override var accessibilityLabel: String?
-    get() = model.accessibilityLabel
+  override var accessibilityLabel: String? = null
     set(next) {
-      model.accessibilityLabel = next
+      field = next
+      // On the switch, the view TalkBack focuses. On the host it would add a second focus stop.
+      host.control.contentDescription = next
     }
 
   override var onValueChange: Callback<(value: Boolean, eventCount: Double) -> Unit>? = null
     set(next) {
       field = next
-      model.onChange = next?.let { callback -> { value, count -> callback.callAndForget(value, count) } }
+      onChange = next?.let { callback -> { value, count -> callback.callAndForget(value, count) } }
     }
 
   override var onNativeSizeChange: Callback<() -> Unit>? = null
@@ -86,15 +108,14 @@ class HybridSwitchView private constructor(
     nativeState.afterUpdate()
     // The event-count handshake decides whether React's `value` wins over what the user just did,
     // including a change JS rejected.
-    if (model.state.reconcile()) {
-      model.displayed = model.state.displayed
+    if (state.reconcile()) {
+      showDisplayed()
     }
   }
 
   companion object : HybridSwitchViewSpec.Companion {
     override fun constructor(): HybridSwitchView {
-      val host = NitroComposeControlHost(AndroidHost.context, SwitchModel()) { model -> SwitchContent(model) }
-      host.sizing = NitroControlSizing.INTRINSIC
+      val host = SwitchHost(AndroidHost.context)
       return HybridSwitchView(host, ViewState(host, host.measure))
     }
   }

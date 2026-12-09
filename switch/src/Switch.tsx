@@ -48,8 +48,8 @@ const SwitchViewHost = registerView('NitroSwitchView', () => new SwitchView(), {
 })
 
 /**
- * The platform switch: SwiftUI `Toggle` with the `.switch` style on iOS, Material 3 `Switch` on
- * Android. It sizes itself to the control.
+ * The platform switch: SwiftUI `Toggle` with the `.switch` style on iOS, Material Components'
+ * Material 3 `MaterialSwitch` on Android. It sizes itself to the control.
  */
 export function Switch({ value, defaultValue, onValueChange, disabled, tintColor, accessibilityLabel, ...rest }: SwitchProps) {
   const controlled = useControlled(value, onValueChange)
