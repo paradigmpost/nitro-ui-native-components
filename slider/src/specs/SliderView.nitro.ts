@@ -4,7 +4,7 @@ import type { View } from 'nitro-ui-renderer/hybrids'
 export * from '#nitro/SliderView'
 
 /**
- * The platform slider: SwiftUI `Slider` on iOS, Material 3 `Slider` on Android. The `Slider`
+ * The platform slider: SwiftUI `Slider` on iOS, Material Components' `Slider` on Android. The `Slider`
  * component is the API; this is its native view.
  */
 @iOS({ language: 'swift', implementation: { className: 'HybridSliderView' } })

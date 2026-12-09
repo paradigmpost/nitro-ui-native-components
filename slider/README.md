@@ -1,6 +1,6 @@
 # @nitro-ui-native-components/slider
 
-The platform slider for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's `Slider` on iOS, Material 3's on Android. It is `react-native-nitro-ui`'s Slider, copied out of `nitro-native-controls` into a package of its own.
+The platform slider for [NitroUI](https://nitro-ui.com/docs/): SwiftUI's `Slider` on iOS, Material Components' `Slider` (a plain Android view, themed Material 3) on Android. It is `react-native-nitro-ui`'s Slider, copied out of `nitro-native-controls` into a package of its own; its Android side uses Android views rather than Jetpack Compose, so it needs no Compose setup.
 
 ```sh
 bun add @nitro-ui-native-components/slider

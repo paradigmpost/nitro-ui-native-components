@@ -65,7 +65,7 @@ const NativeSliderHost = registerView('SliderView', () => new SliderView(), {
   onNativeSizeChange: (view, callback) => { view.onNativeSizeChange = callback },
 })
 
-/** The platform slider: SwiftUI `Slider` on iOS, Material 3 on Android. It fills its width. */
+/** The platform slider: SwiftUI `Slider` on iOS, Material Components' `Slider` on Android. It fills its width. */
 export function Slider({ value, defaultValue, minimumValue = 0, onValueChange, onSlidingStart, onSlidingComplete, ...rest }: SliderProps) {
   const controlled = useControlled(value, onValueChange)
   const relayout = useRelayout()

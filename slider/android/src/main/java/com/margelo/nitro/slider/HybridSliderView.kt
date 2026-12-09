@@ -2,15 +2,15 @@ package com.margelo.nitro.slider
 
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
-import com.margelo.nitro.slider.core.asFunction
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
+import com.margelo.nitro.slider.core.asFunction
 
-/** The Slider in NitroUI: react-native-nitro-ui's Material 3 `Slider` in a NitroUI view. */
+/** The Slider in NitroUI: a Material Components `Slider` ([SliderHost]) in a NitroUI view. */
 class HybridSliderView private constructor(
-  private val host: NitroComposeControlHost<SliderModel>,
+  private val host: SliderHost,
   override val nativeState: ViewState,
 ) : HybridSliderViewSpec(), NativeView, ViewOperations by nativeState {
   init {
@@ -116,6 +116,8 @@ class HybridSliderView private constructor(
         model.displayed = seeded
       }
     }
+    // The event counts decide whether React's write wins over what the user just dragged to;
+    // mid-drag it does not.
     if (model.state.reconcile()) {
       model.displayed = model.state.displayed
     }
@@ -124,17 +126,18 @@ class HybridSliderView private constructor(
       model.state.displayed = shown
       model.displayed = shown
     }
-    // Disabling removes the gesture modifiers, which cancels an open drag without any end
-    // callback. Close it here, last, so the app hears the value before the end.
+    // Disabling stops the slider's touch handling, which leaves an open drag without an end.
+    // Close it here, last, so the app hears the value before the end.
     if (!model.enabled && model.dragging) {
       model.endDrag()
     }
+    // Range, step, enabled and tint are shown once per batch.
+    host.sync()
   }
 
   companion object : HybridSliderViewSpec.Companion {
     override fun constructor(): HybridSliderView {
-      val host = NitroComposeControlHost(AndroidHost.context, SliderModel()) { model -> SliderContent(model) }
-      host.sizing = NitroControlSizing.FILL_WIDTH
+      val host = SliderHost(AndroidHost.context, SliderModel())
       return HybridSliderView(host, ViewState(host, host.measure))
     }
   }
