@@ -9,22 +9,25 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 /**
- * The DatePicker in NitroUI: react-native-nitro-ui's Material 3 date and time pickers in a NitroUI
- * view. The compact variant opens a dialog, which closes with the composition when the view leaves
- * its window.
+ * The DatePicker in NitroUI, in Android views: a Material outlined button that opens Material's
+ * date and time dialogs (`compact`), or the platform calendar, clock or number wheels in place
+ * (`inline`, `wheel`). See [DatePickerUi]. The dialogs close when the view leaves its window.
  */
 class HybridNativeDatePicker private constructor(
-  private val host: NitroComposeControlHost<DatePickerModel>,
+  private val host: NitroViewControlHost,
+  private val model: DatePickerModel,
   private val ui: DatePickerUi,
   override val nativeState: ViewState,
 ) : HybridNativeDatePickerSpec(), NativeView, ViewOperations by nativeState {
   init {
     nativeState.bind(this)
     host.markLayoutDirty = { nativeState.layoutNode.markDirty() }
+    model.presentationHandler = { next -> if (next) ui.presentation.present() else ui.presentation.dismiss() }
+    // A pick moves the compact field's text, and the clock or wheels a refused pick would leave.
+    model.onDisplayedChange = { ui.sync() }
+    // A picker taken off screen keeps no dialog open.
+    host.onWindowChange = { inWindow -> if (!inWindow) model.setPresented(false) }
   }
-
-  private val model: DatePickerModel
-    get() = host.model
 
   private var sizeMayHaveChanged = false
 
@@ -109,7 +112,6 @@ class HybridNativeDatePicker private constructor(
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
-    val shownBefore = model.displayed
     model.state.js?.let { js ->
       val clamped = model.clamp(js)
       if (clamped != js) model.state.js = clamped
@@ -134,11 +136,7 @@ class HybridNativeDatePicker private constructor(
     if (!model.enabled && model.presented) {
       model.setPresented(false)
     }
-    if (model.displayed != shownBefore) {
-      // The wheels are not painted from `displayed`, and the compact field's text is the date.
-      ui.seatTimeDrumsFromModel()
-      sizeMayHaveChanged = true
-    }
+    ui.sync()
     if (sizeMayHaveChanged) {
       sizeMayHaveChanged = false
       host.noteSizeMayHaveChanged()
@@ -148,10 +146,10 @@ class HybridNativeDatePicker private constructor(
   companion object : HybridNativeDatePickerSpec.Companion {
     override fun constructor(): HybridNativeDatePicker {
       val model = DatePickerModel()
-      val ui = DatePickerUi(model, AndroidHost.context)
-      val host = NitroComposeControlHost(AndroidHost.context, model) { DatePickerContent(ui) }
+      val host = NitroViewControlHost(AndroidHost.context)
+      val ui = DatePickerUi(model, AndroidHost.context, host)
       host.sizing = NitroControlSizing.INTRINSIC
-      return HybridNativeDatePicker(host, ui, ViewState(host, host.measure))
+      return HybridNativeDatePicker(host, model, ui, ViewState(host, host.measure))
     }
   }
 }

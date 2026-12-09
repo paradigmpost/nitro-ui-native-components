@@ -1,8 +1,7 @@
 package com.margelo.nitro.datepicker.core
 
 /**
- * A component's per-instance state. One model per view, never replaced: subclasses hold
- * `mutableStateOf` properties, so a write invalidates only the composables that read it.
+ * A component's per-instance state. One model per view, never replaced.
  */
 abstract class NitroUiModel {
   /**
@@ -15,7 +14,6 @@ abstract class NitroUiModel {
 /**
  * A value both the user and React can change. Native updates [displayed] at once; [js] is
  * kept apart so a change React rejects can be reverted without React writing again.
- * Not snapshot state itself: hold it in a `mutableStateOf`.
  */
 class NitroUiControlledValue<T>(displayed: T) {
   var displayed: T = displayed

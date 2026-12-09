@@ -44,6 +44,8 @@ A controlled picker shows a pick at once, before React has seen it. If `onChange
 
 The native view is the Nitro spec `NativeDatePicker` (`src/specs`), in its own Nitro module (`NitroDatePicker`, C++ namespace and Kotlin package `datepicker`), registered with NitroUI as the host component `NitroDatePicker`. Nothing in it is shared with `nitro-native-controls`, so both can be installed.
 
+On Android it is built from Android views, without Jetpack Compose: a Material outlined button that opens `MaterialDatePicker` and `MaterialTimePicker` (`compact`), the platform `DatePicker` calendar and `TimePicker` clock (`inline`), and `NumberPicker` wheels (`wheel` with `mode="time"`; other modes show the calendar). The dialogs are fragments of the NitroUI activity, so its theme must be a Material 3 (`Theme.Material3.*`) theme. `tintColor` reaches the field, the dialogs' buttons and selected day, and the wheels (Android 10+); Android's calendar and clock widgets take colours only from the theme.
+
 Nitrogen's output (`nitrogen/generated`) is not committed: run `bun run specs` after changing the spec, and before building.
 
 ## License
