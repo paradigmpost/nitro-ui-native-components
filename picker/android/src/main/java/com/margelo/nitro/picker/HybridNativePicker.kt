@@ -8,24 +8,24 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 /**
- * The Picker in NitroUI: react-native-nitro-ui's Material 3 dropdown, wheel and radio group in a
- * NitroUI view. The dropdown opens in a popup window of its own.
+ * The Picker in NitroUI, in Android views: Material's exposed dropdown menu, a `NumberPicker`
+ * wheel, or a radio group. Props land on the model; `afterUpdate` reconciles the selection and
+ * shows the batch once.
  */
 class HybridNativePicker private constructor(
-  private val host: NitroComposeControlHost<PickerModel>,
-  private val ui: PickerUi,
+  private val host: PickerHostView,
   override val nativeState: ViewState,
 ) : HybridNativePickerSpec(), NativeView, ViewOperations by nativeState {
   init {
     nativeState.bind(this)
     host.markLayoutDirty = { nativeState.layoutNode.markDirty() }
-    // A pick shows another title, possibly with no commit to follow (an uncontrolled picker).
-    ui.onSelectionApplied = { host.noteSizeMayHaveChanged() }
   }
 
   private val model: PickerModel
     get() = host.model
 
+  /** The views must be built again (variant or tint), at the end of the batch. */
+  private var needsRebuild = true
   private var sizeMayHaveChanged = false
 
   override var options: Array<String>
@@ -60,7 +60,8 @@ class HybridNativePicker private constructor(
       val resolved = PickerModel.resolvedVariant(next)
       if (resolved == model.variant) return
       model.variant = resolved
-      host.sizing = if (PickerModel.isWheel(resolved)) NitroControlSizing.FILL_WIDTH else NitroControlSizing.INTRINSIC
+      host.sizing = if (PickerModel.isWheel(resolved)) PickerSizing.FILL_WIDTH else PickerSizing.INTRINSIC
+      needsRebuild = true
       sizeMayHaveChanged = true
     }
 
@@ -76,15 +77,18 @@ class HybridNativePicker private constructor(
     get() = !model.enabled
     set(next) {
       model.enabled = !next
-      if (next) model.expanded = false
+      if (next) host.dismiss()
     }
 
   private var tintRGBA: Double? = null
   override var tintColor: Double?
     get() = tintRGBA
     set(next) {
+      if (next == tintRGBA) return
       tintRGBA = next
       model.tintColor = next?.let { ViewState.colorToArgb(it) }
+      // The views take the theme's colours when built; a tint that goes away must give them back.
+      needsRebuild = true
     }
 
   override var accessibilityLabel: String?
@@ -129,27 +133,26 @@ class HybridNativePicker private constructor(
       model.state.displayed = shown.toDouble()
       model.displayed = shown
     }
-    // The wheel is not painted from `displayed`, so it has to be told.
-    ui.noteWheelBatch()
-    if (model.displayed != shownBefore) {
-      ui.syncWheelRow(model.displayed)
+    if (model.displayed != shownBefore) sizeMayHaveChanged = true
+    if (needsRebuild) {
+      needsRebuild = false
+      host.rebuild()
       sizeMayHaveChanged = true
+    } else {
+      host.update()
     }
-    // The size-report hold is react-native-nitro-ui's sizing cache; there is none here.
-    model.pickStamp = null
     if (sizeMayHaveChanged) {
       sizeMayHaveChanged = false
+      // This commit's layout measures again; the check after it catches what settles later.
+      host.markLayoutDirty()
       host.noteSizeMayHaveChanged()
     }
   }
 
   companion object : HybridNativePickerSpec.Companion {
     override fun constructor(): HybridNativePicker {
-      val model = PickerModel()
-      val ui = PickerUi(model)
-      val host = NitroComposeControlHost(AndroidHost.context, model) { PickerContent(ui) }
-      host.sizing = NitroControlSizing.INTRINSIC
-      return HybridNativePicker(host, ui, ViewState(host, host.measure))
+      val host = PickerHostView(AndroidHost.context)
+      return HybridNativePicker(host, ViewState(host, host.measure))
     }
   }
 }
