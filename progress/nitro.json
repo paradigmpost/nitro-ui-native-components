@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["progress"],
+  "apple": {
+    "moduleName": "NitroProgress"
+  },
+  "android": {
+    "namespace": ["progress"],
+    "cxxLibName": "NitroProgress"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
