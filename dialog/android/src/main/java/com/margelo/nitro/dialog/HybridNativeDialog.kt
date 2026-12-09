@@ -8,62 +8,53 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 /**
- * The Dialog in NitroUI: react-native-nitro-ui's Material 3 `AlertDialog` and confirmation sheet,
- * composed from a 0 x 0 NitroUI view. The dialog draws in a window of its own.
+ * The Dialog in NitroUI: a Material 3 alert dialog or confirmation bottom sheet (Material
+ * Components views), presented from a 0 x 0 NitroUI view. The dialog draws in a window of its own.
  */
 class HybridNativeDialog private constructor(
-  private val host: NitroComposeControlHost<DialogModel>,
+  private val anchor: DialogAnchorView,
   override val nativeState: ViewState,
 ) : HybridNativeDialogSpec(), NativeView, ViewOperations by nativeState {
+  private val controller = DialogController(anchor)
+
   init {
     nativeState.bind(this)
-    host.markLayoutDirty = { nativeState.layoutNode.markDirty() }
-    // A Compose dialog window survives its host's detach (a screen push), so close it, a turn
-    // later in case the host comes straight back.
-    host.onWindowChange = { inWindow ->
-      if (!inWindow && model.presented) {
-        host.post { if (!host.isAttachedToWindow) model.closedByWindowLoss() }
-      }
-    }
   }
 
-  private val model: DialogModel
-    get() = host.model
-
   override var variant: String
-    get() = model.variant
+    get() = controller.variant
     set(next) {
-      model.variant = next
+      controller.variant = next
     }
 
   override var presented: Boolean
-    get() = model.state.js ?: false
+    get() = controller.state.js ?: false
     set(next) {
-      model.state.js = next
+      controller.state.js = next
     }
 
   override var mostRecentEventCount: Double
-    get() = model.state.jsEvents.toDouble()
+    get() = controller.state.jsEvents.toDouble()
     set(next) {
-      model.state.jsEvents = next.toInt()
+      controller.state.jsEvents = next.toInt()
     }
 
   override var title: String
-    get() = model.title
+    get() = controller.title
     set(next) {
-      model.title = next
+      controller.title = next
     }
 
   override var message: String?
-    get() = model.message
+    get() = controller.message
     set(next) {
-      model.message = next
+      controller.message = next
     }
 
   override var titleVisibility: String
-    get() = model.titleVisibility
+    get() = controller.titleVisibility
     set(next) {
-      model.titleVisibility = next
+      controller.titleVisibility = next
     }
 
   private var rawActions: Array<NativeDialogAction> = emptyArray()
@@ -71,14 +62,13 @@ class HybridNativeDialog private constructor(
     get() = rawActions
     set(next) {
       rawActions = next
-      val list = next.map { DialogActionData(it.id, it.title, it.role, it.disabled) }
-      if (list != model.actions) model.actions = list
+      controller.actions = next.map { DialogActionData(it.id, it.title, it.role, it.disabled) }
     }
 
   override var dismissible: Boolean
-    get() = model.dismissible
+    get() = controller.dismissible
     set(next) {
-      model.dismissible = next
+      controller.dismissible = next
     }
 
   private var tintRGBA: Double? = null
@@ -86,32 +76,31 @@ class HybridNativeDialog private constructor(
     get() = tintRGBA
     set(next) {
       tintRGBA = next
-      model.tintColor = next?.let { ViewState.colorToArgb(it) }
+      controller.tintColor = next?.let { ViewState.colorToArgb(it) }
     }
 
   override var onPresentedChange: Callback<(presented: Boolean, eventCount: Double) -> Unit>? = null
     set(next) {
       field = next
-      model.onPresentedChange = next?.asFunction()
+      controller.onPresentedChange = next?.asFunction()
     }
 
   override var onAction: Callback<(id: String) -> Unit>? = null
     set(next) {
       field = next
-      model.onAction = next?.asFunction()
+      controller.onAction = next?.asFunction()
     }
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
     // The handshake decides whether React's `presented` wins, including a dismissal JS refused.
-    model.state.reconcile()
-    model.applyDisplayed()
+    controller.afterUpdate()
   }
 
   companion object : HybridNativeDialogSpec.Companion {
     override fun constructor(): HybridNativeDialog {
-      val host = NitroComposeControlHost(AndroidHost.context, DialogModel()) { model -> DialogContent(model, hosted = false) }
-      return HybridNativeDialog(host, ViewState(host, host.measure))
+      val anchor = DialogAnchorView(AndroidHost.context)
+      return HybridNativeDialog(anchor, ViewState(anchor))
     }
   }
 }

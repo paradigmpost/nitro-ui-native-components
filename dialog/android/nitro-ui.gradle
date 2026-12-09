@@ -1,16 +1,7 @@
 // NitroUI applies this script to its Android runtime library, which compiles this package's Kotlin.
-// The runtime must already apply the Compose compiler plugin and build against compileSdk 37.
-
-android {
-  buildFeatures {
-    compose true
-  }
-}
+// The dialogs are Material Components views; the runtime already depends on this version, and this
+// line keeps the dependency stated if it ever stops.
 
 dependencies {
-  // As react-native-nitro-ui: the BOM's material3 is still 1.4, and 1.5 has the Expressive theme.
-  implementation platform("androidx.compose:compose-bom:2026.09.00")
-  implementation "androidx.compose.material3:material3:1.5.0-beta02"
-  implementation "androidx.compose.ui:ui"
-  implementation "androidx.compose.foundation:foundation"
+  implementation "com.google.android.material:material:1.14.0"
 }
