@@ -1,31 +1,10 @@
 package com.margelo.nitro.contextmenu
 
 import android.content.Context
-import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.graphics.Color as ComposeColor
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.Dp
 import java.net.HttpURLConnection
 import java.util.Collections
 import java.util.concurrent.ExecutorService
@@ -33,7 +12,6 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import org.xmlpull.v1.XmlPullParser
 
 // The `androidIcon` prop: turns an app drawable name, or a development file URL, into
 // artwork that is shared across the process.
@@ -63,8 +41,8 @@ internal object NitroUiIconNames {
 }
 
 /**
- * A bounded least-recently-used store of loaded artwork. Process-wide, not `remember`ed:
- * each hosted control is its own composition and would otherwise load the same icon again.
+ * A bounded least-recently-used store of loaded artwork. Process-wide, so each
+ * menu does not load the same icon again.
  */
 internal class NitroUiIconStore<Key : Any, Value : Any>(
   private val maxEntries: Int,
@@ -106,26 +84,6 @@ internal class NitroUiIconStore<Key : Any, Value : Any>(
   fun clear() {
     entries.clear()
   }
-}
-
-/**
- * Rasterised icons by resource id, for drawables that are not vectors. Keyed by id because
- * several names can resolve to one id.
- */
-internal object NitroUiIconBitmaps {
-  private const val MAX_CACHED = 64
-
-  private val store =
-    NitroUiIconStore<Int, android.graphics.Bitmap>(MAX_CACHED) { resId -> resId == 0 }
-
-  fun get(resId: Int): android.graphics.Bitmap? = store.get(resId)
-
-  fun put(
-    resId: Int,
-    bitmap: android.graphics.Bitmap,
-  ) = store.put(resId, bitmap)
-
-  fun clear() = store.clear()
 }
 
 /**
@@ -172,7 +130,7 @@ internal sealed interface NitroUiIconSource {
   }
 }
 
-/** What an `androidIcon` resolved to, as one value the composition reads. */
+/** What an `androidIcon` resolved to. */
 internal sealed interface NitroUiIconContent {
   /** Draw nothing and reserve no space. */
   data object Absent : NitroUiIconContent
@@ -180,15 +138,29 @@ internal sealed interface NitroUiIconContent {
   /** Reserve the slot; the file is being read. */
   data object Pending : NitroUiIconContent
 
-  /** A drawable that is not a vector, rasterised at its intrinsic size. */
-  class Bitmap(
-    val bitmap: android.graphics.Bitmap,
+  /** An app drawable, by resource id: vector or not, the platform draws it. */
+  data class Resource(
+    val resId: Int,
   ) : NitroUiIconContent
 
-  /** A vector, drawn at the slot's size. */
+  /** A vector read from a file. */
   class Vector(
-    val image: ImageVector,
+    val vector: NitroUiVectorDrawable,
   ) : NitroUiIconContent
+
+  /** A new drawable for one image view, or `null` for none. */
+  fun drawable(context: Context): Drawable? =
+    when (this) {
+      is Resource ->
+        try {
+          NitroUiDrawables.drawable(context, resId)?.mutate()
+        } catch (error: Throwable) {
+          // A malformed drawable throws here instead of returning null.
+          null
+        }
+      is Vector -> vector.toDrawable(context.resources.displayMetrics.density)
+      else -> null
+    }
 }
 
 /**
@@ -202,7 +174,7 @@ internal interface NitroUiIconArtwork {
 
   fun cached(
     url: String,
-  ): ImageVector?
+  ): NitroUiVectorDrawable?
 
   fun knownBad(
     url: String,
@@ -211,7 +183,7 @@ internal interface NitroUiIconArtwork {
   /** Read [url], calling [onLoaded] on the main thread with the image or `null`. */
   fun read(
     url: String,
-    onLoaded: (ImageVector?) -> Unit,
+    onLoaded: (NitroUiVectorDrawable?) -> Unit,
   )
 }
 
@@ -224,7 +196,7 @@ internal class NitroUiAppIconArtwork(
 
   override fun cached(
     url: String,
-  ): ImageVector? = NitroUiIconFiles.cached(url)
+  ): NitroUiVectorDrawable? = NitroUiIconFiles.cached(url)
 
   override fun knownBad(
     url: String,
@@ -232,19 +204,22 @@ internal class NitroUiAppIconArtwork(
 
   override fun read(
     url: String,
-    onLoaded: (ImageVector?) -> Unit,
+    onLoaded: (NitroUiVectorDrawable?) -> Unit,
   ) {
     NitroUiIconFiles.load(url, onLoaded)
   }
 }
 
 /**
- * One control's `androidIcon` state. Resolve once per change from `afterUpdate()`, never in
- * a setter or in composition: a lookup reads a synchronized table and a file load opens a
+ * One row's `androidIcon` state. Resolve once per change from `afterUpdate()`, never in a
+ * setter or while binding a row: a lookup reads a synchronized table and a file load opens a
  * socket. A file reserves its slot before it arrives; the slot's size never depends on it.
  */
-internal class NitroUiIconSlot {
-  var content by mutableStateOf<NitroUiIconContent>(NitroUiIconContent.Absent)
+internal class NitroUiIconSlot(
+  /** Called on the main thread when a file load changes [content]. */
+  private val onLoaded: () -> Unit,
+) {
+  var content: NitroUiIconContent = NitroUiIconContent.Absent
     private set
 
   var resolved: NitroUiIconSource? = null
@@ -285,6 +260,7 @@ internal class NitroUiIconSlot {
           if (started == generation) {
             content =
               image?.let { NitroUiIconContent.Vector(it) } ?: NitroUiIconContent.Absent
+            onLoaded()
           }
         }
       }
@@ -301,9 +277,8 @@ internal class NitroUiIconSlot {
 }
 
 /**
- * Loads the app drawable [name]. A `<vector>` is parsed and drawn at the slot's size; a
- * rasterised copy stretched to the larger slots would be soft. Anything else is rasterised.
- * Runs on the calling thread: the resource table and theme belong to the activity.
+ * Looks up the app drawable [name]. Runs on the calling thread: the resource table and theme
+ * belong to the activity.
  */
 internal fun loadIconArtwork(
   context: Context,
@@ -319,148 +294,13 @@ internal fun loadIconArtwork(
       Log.w(
         "NitroUi",
         "androidIcon \"$name\" is not a drawable in this app's resources " +
-          "(looked up as \"$normalizedName\"); nothing is drawn for it. " +
-          "See docs/components/button.md, \"Android icons\".",
+          "(looked up as \"$normalizedName\"); nothing is drawn for it.",
       )
     }
     return NitroUiIconContent.Absent
   }
-  if (isVectorDrawable(context, resId)) {
-    try {
-      return NitroUiIconContent.Vector(NitroUiIcons.vector(context, resId))
-    } catch (error: Throwable) {
-      // Fall through to the rasterised copy. The `#vector` key keeps this warning from
-      // suppressing the rasteriser's own, which is remembered under the plain name.
-      if (NitroUiIconNames.shouldWarn("$normalizedName#vector")) {
-        Log.w(
-          "NitroUi",
-          "androidIcon \"$name\" is a vector drawable nitro-ui could not parse " +
-            "(${error.javaClass.simpleName}: ${error.message}); drawing a rasterised copy instead.",
-        )
-      }
-    }
-  }
-  return loadIconBitmap(context, normalizedName, resId)
-    ?.let { NitroUiIconContent.Bitmap(it) }
-    ?: NitroUiIconContent.Absent
+  return NitroUiIconContent.Resource(resId)
 }
-
-private const val MAX_TAGS_TO_REACH_THE_ROOT = 8
-
-internal const val NITRO_UI_VECTOR_DRAWABLE_TAG = "vector"
-
-// Decided by the root tag of the drawable's XML. Walked with `next()`: `nextTag()` throws
-// on an AAPT2-compiled drawable, whose first event is not a tag.
-private fun isVectorDrawable(
-  context: Context,
-  resId: Int,
-): Boolean {
-  var xml: android.content.res.XmlResourceParser? = null
-  try {
-    xml = context.resources.getXml(resId)
-    var event = xml.eventType
-    var tagsToRead = MAX_TAGS_TO_REACH_THE_ROOT
-    while (event != XmlPullParser.START_TAG &&
-      event != XmlPullParser.END_DOCUMENT &&
-      tagsToRead > 0
-    ) {
-      val next = xml.next()
-      if (next == event && tagsToRead < MAX_TAGS_TO_REACH_THE_ROOT) {
-        // A parser that reports the same event twice is not making progress; stop asking.
-        break
-      }
-      event = next
-      tagsToRead -= 1
-    }
-    return event == XmlPullParser.START_TAG && xml.name == NITRO_UI_VECTOR_DRAWABLE_TAG
-  } catch (error: Throwable) {
-    // A PNG has no XML and throws `NotFoundException`: not a vector.
-    return false
-  } finally {
-    val parser = xml
-    if (parser != null) {
-      try {
-        parser.close()
-      } catch (error: Throwable) {
-        // Nothing is left to release, and the answer has already been made.
-      }
-    }
-  }
-}
-
-// [name] must already be normalised; warnings are remembered under it.
-private fun loadIconBitmap(
-  context: Context,
-  name: String,
-  resId: Int,
-): android.graphics.Bitmap? {
-  NitroUiIconBitmaps.get(resId)?.let { return it }
-  val drawable =
-    try {
-      NitroUiDrawables.drawable(context, name)
-    } catch (error: Throwable) {
-      // A layer-list, an adaptive icon or a malformed vector throws here instead of
-      // returning null.
-      if (NitroUiIconNames.shouldWarn(name)) {
-        Log.w(
-          "NitroUi",
-          "androidIcon \"$name\" resolved but cannot be drawn as an icon " +
-            "(${error.javaClass.simpleName}: ${error.message}); nothing is drawn for it.",
-        )
-      }
-      return null
-    }
-  if (drawable == null) {
-    if (NitroUiIconNames.shouldWarn(name)) {
-      Log.w("NitroUi", "androidIcon \"$name\" resolved but has no artwork; nothing is drawn for it.")
-    }
-    return null
-  }
-  val intrinsicWidth = drawable.intrinsicWidth
-  val intrinsicHeight = drawable.intrinsicHeight
-  if (intrinsicWidth <= 0 || intrinsicHeight <= 0) {
-    // Without an intrinsic size the bitmap would differ per caller and could not be shared.
-    if (NitroUiIconNames.shouldWarn(name)) {
-      Log.w(
-        "NitroUi",
-        "androidIcon \"$name\" has no intrinsic size, so it cannot be drawn as an icon; " +
-          "ship a 24 dp vector drawable instead.",
-      )
-    }
-    return null
-  }
-  val bitmap = drawableToBitmap(drawable)
-  NitroUiIconBitmaps.put(resId, bitmap)
-  return bitmap
-}
-
-private fun drawableToBitmap(drawable: android.graphics.drawable.Drawable): android.graphics.Bitmap {
-  val bitmap =
-    android.graphics.Bitmap.createBitmap(
-      drawable.intrinsicWidth,
-      drawable.intrinsicHeight,
-      android.graphics.Bitmap.Config.ARGB_8888,
-    )
-  val canvas = android.graphics.Canvas(bitmap)
-  drawable.setBounds(0, 0, canvas.width, canvas.height)
-  drawable.draw(canvas)
-  return bitmap
-}
-
-@Composable
-internal fun rememberIconPainter(
-  content: NitroUiIconContent,
-): Painter? =
-  when (content) {
-    is NitroUiIconContent.Bitmap -> {
-      val image: ImageBitmap = content.bitmap.asImageBitmap()
-      remember(image) { BitmapPainter(image) }
-    }
-    is NitroUiIconContent.Vector ->
-      // `VectorPainter`'s constructor is internal; this is the public way to get one.
-      rememberVectorPainter(content.image)
-    else -> null
-  }
 
 /**
  * Vector drawables read from a URL, shared across the process. Used in development, where
@@ -476,13 +316,13 @@ internal object NitroUiIconFiles {
 
   private const val MAX_BYTES = 4 * 1024 * 1024
 
-  private val loaded = NitroUiIconStore<String, ImageVector>(MAX_CACHED)
+  private val loaded = NitroUiIconStore<String, NitroUiVectorDrawable>(MAX_CACHED)
 
   // Only URLs whose file was judged not to be an icon. An unreachable server is not remembered.
   private val badList = NitroUiIconBadList(MAX_CACHED)
 
   // Guarded by [lock].
-  private val waiters = HashMap<String, MutableList<(ImageVector?) -> Unit>>()
+  private val waiters = HashMap<String, MutableList<(NitroUiVectorDrawable?) -> Unit>>()
 
   private val lock = Any()
 
@@ -500,7 +340,7 @@ internal object NitroUiIconFiles {
 
   fun cached(
     url: String,
-  ): ImageVector? = synchronized(lock) { loaded.get(url) }
+  ): NitroUiVectorDrawable? = synchronized(lock) { loaded.get(url) }
 
   fun knownBad(
     url: String,
@@ -509,7 +349,7 @@ internal object NitroUiIconFiles {
   /** Reads [url] and calls [onLoaded] on the main thread. Call from the UI thread. */
   fun load(
     url: String,
-    onLoaded: (ImageVector?) -> Unit,
+    onLoaded: (NitroUiVectorDrawable?) -> Unit,
   ) {
     val first =
       synchronized(lock) {
@@ -582,7 +422,6 @@ internal object NitroUiIconFiles {
       return NitroUiIconRead.Loaded(
         NitroUiVectorDrawableReader
           .read(java.io.ByteArrayInputStream(bytes))
-          .toImageVector(url)
       )
     } catch (unsupported: NitroUiVectorUnsupported) {
       if (NitroUiIconNames.shouldWarn(url)) {
@@ -646,7 +485,7 @@ internal object NitroUiIconFiles {
  */
 internal sealed interface NitroUiIconRead {
   data class Loaded(
-    val image: ImageVector,
+    val image: NitroUiVectorDrawable,
   ) : NitroUiIconRead
 
   data object Rejected : NitroUiIconRead
@@ -686,73 +525,3 @@ internal class NitroUiIconBadList(
   }
 }
 
-/**
- * Draws an icon at [size], tinted with [tint]. Not `material3.Icon`, which is deprecated in
- * material3 1.5. A colour filter, because the artwork is shared between controls.
- */
-@Composable
-internal fun NitroUiIconGlyph(
-  painter: Painter?,
-  size: Dp,
-  tint: androidx.compose.ui.graphics.Color,
-  contentDescription: String?,
-  modifier: Modifier = Modifier,
-) {
-  if (painter == null) {
-    return
-  }
-  androidx.compose.foundation.Image(
-    painter = painter,
-    contentDescription = contentDescription,
-    colorFilter = ColorFilter.tint(tint),
-    contentScale = ContentScale.Fit,
-    modifier = modifier.size(size),
-  )
-}
-
-/**
- * The glyph for a slot Material already sizes, colours and spaces (a menu row, a chip).
- * `LocalContentColor` is the colour the slot chose, including disabled and selected states.
- */
-@Composable
-internal fun NitroUiIconSlotGlyph(
-  icon: NitroUiIconContent,
-  size: Dp,
-) {
-  val painter = rememberIconPainter(icon)
-  if (painter != null) {
-    NitroUiIconGlyph(
-      painter = painter,
-      size = size,
-      tint = LocalContentColor.current,
-      contentDescription = null,
-    )
-  } else if (icon != NitroUiIconContent.Absent) {
-    // A file still loading holds the slot at its final size.
-    Spacer(modifier = Modifier.size(size))
-  }
-}
-
-/**
- * The icon slot in front of a label: the artwork, an empty box of the same size while a file
- * loads, or nothing. No content description: the control's own node is what TalkBack reads.
- */
-@Composable
-internal fun NitroUiIconSlotContent(
-  icon: NitroUiIconContent,
-  size: Dp,
-  spacing: Dp,
-) {
-  val painter = rememberIconPainter(icon)
-  if (painter != null) {
-    NitroUiIconGlyph(
-      painter = painter,
-      size = size,
-      tint = LocalContentColor.current,
-      contentDescription = null,
-      modifier = Modifier.padding(end = spacing),
-    )
-  } else if (icon != NitroUiIconContent.Absent) {
-    Spacer(modifier = Modifier.padding(end = spacing).size(size))
-  }
-}

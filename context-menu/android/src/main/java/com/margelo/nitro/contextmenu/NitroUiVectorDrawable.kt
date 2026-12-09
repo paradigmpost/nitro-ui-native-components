@@ -1,21 +1,21 @@
 package com.margelo.nitro.contextmenu
 
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.dp
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
+import androidx.core.graphics.PathParser
 import java.io.InputStream
 import javax.xml.parsers.SAXParserFactory
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
 
-// Reads an Android vector drawable from its XML source into an `ImageVector`. Only a
+// Reads an Android vector drawable from its XML source and draws it with android.graphics. Only a
 // development build needs it: Metro serves the icon as a file there, not as a resource.
 
 /** A file that is not an Android vector drawable, or is one we cannot draw. */
@@ -64,83 +64,134 @@ internal class NitroUiVectorDrawable(
   /** How many `<path>` elements the file has. */
   val nodeCount: Int,
 ) {
-  /** [name] shows in layout-inspection dumps, so pass something that identifies the file. */
-  fun toImageVector(
-    name: String,
-  ): ImageVector {
-    val builder =
-      ImageVector.Builder(
-        name = name,
-        defaultWidth = widthDp.dp,
-        defaultHeight = heightDp.dp,
-        viewportWidth = viewportWidth,
-        viewportHeight = viewportHeight,
-      )
-    roots.forEach { root -> root.addTo(builder) }
-    return builder.build()
+  /** Parsed path data, by string. Filled on the main thread, where the glyphs draw. */
+  private val paths = HashMap<String, Path>()
+
+  fun path(data: String): Path = paths.getOrPut(data) { PathParser.createPathFromPathData(data) }
+
+  /** A drawable of this vector, [density] px per dp. Each caller gets its own: a drawable has state. */
+  fun toDrawable(density: Float): Drawable = NitroUiVectorGlyph(this, density)
+}
+
+/**
+ * Draws a [NitroUiVectorDrawable] scaled from its viewport into the bounds, as the platform's
+ * `VectorDrawable` does: a group translates, rotates and scales about its pivot, and clips its
+ * paths to its clip paths. Tinted through [setColorFilter], which replaces every path's colour.
+ */
+internal class NitroUiVectorGlyph(
+  private val vector: NitroUiVectorDrawable,
+  private val density: Float,
+) : Drawable() {
+  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+  private val matrix = Matrix()
+  private val trimmed = Path()
+  private var alphaValue = 255
+  private var filter: ColorFilter? = null
+
+  override fun getIntrinsicWidth(): Int = (vector.widthDp * density).toInt()
+
+  override fun getIntrinsicHeight(): Int = (vector.heightDp * density).toInt()
+
+  override fun draw(canvas: Canvas) {
+    val bounds = bounds
+    if (bounds.isEmpty) return
+    val save = canvas.save()
+    canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+    canvas.scale(bounds.width() / vector.viewportWidth, bounds.height() / vector.viewportHeight)
+    for (node in vector.roots) drawNode(canvas, node)
+    canvas.restoreToCount(save)
   }
 
-  private fun NitroUiVectorNode.addTo(
-    builder: ImageVector.Builder,
-  ) {
-    when (this) {
-      is NitroUiVectorPath ->
-        builder.addPath(
-          pathData = PathParser().parsePathString(pathData).toNodes(),
-          pathFillType =
-            if (fillType.equals("evenOdd", ignoreCase = true)) {
-              PathFillType.EvenOdd
-            } else {
-              PathFillType.NonZero
-            },
-          fill = fillBrush(),
-          fillAlpha = fillAlpha,
-          stroke = strokeBrush(),
-          strokeAlpha = strokeAlpha,
-          strokeLineWidth = strokeWidth,
-          strokeLineCap =
-            when (strokeLineCap) {
-              "round" -> StrokeCap.Round
-              "square" -> StrokeCap.Square
-              else -> StrokeCap.Butt
-            },
-          strokeLineJoin =
-            when (strokeLineJoin) {
-              "round" -> StrokeJoin.Round
-              "bevel" -> StrokeJoin.Bevel
-              else -> StrokeJoin.Miter
-            },
-          strokeLineMiter = strokeMiterLimit,
-          trimPathStart = trimPathStart,
-          trimPathEnd = trimPathEnd,
-          trimPathOffset = trimPathOffset,
-        )
+  private fun drawNode(canvas: Canvas, node: NitroUiVectorNode) {
+    when (node) {
       is NitroUiVectorGroup -> {
-        builder.addGroup(
-          rotate = rotation,
-          pivotX = pivotX,
-          pivotY = pivotY,
-          scaleX = scaleX,
-          scaleY = scaleY,
-          translationX = translationX,
-          translationY = translationY,
-          clipPathData = clipPathData.flatMap { PathParser().parsePathString(it).toNodes() },
-        )
-        children.forEach { child -> child.addTo(builder) }
-        builder.clearGroup()
+        val save = canvas.save()
+        matrix.reset()
+        matrix.postTranslate(-node.pivotX, -node.pivotY)
+        matrix.postScale(node.scaleX, node.scaleY)
+        matrix.postRotate(node.rotation, 0f, 0f)
+        matrix.postTranslate(node.translationX + node.pivotX, node.translationY + node.pivotY)
+        canvas.concat(matrix)
+        for (clip in node.clipPathData) canvas.clipPath(vector.path(clip))
+        for (child in node.children) drawNode(canvas, child)
+        canvas.restoreToCount(save)
       }
+      is NitroUiVectorPath -> drawPath(canvas, node)
     }
   }
 
-  private fun NitroUiVectorPath.fillBrush(): Brush? = solid(fillColor, fillColor)
+  private fun drawPath(canvas: Canvas, node: NitroUiVectorPath) {
+    var path = vector.path(node.pathData)
+    if (node.trimPathStart != 0f || node.trimPathEnd != 1f) {
+      path = trim(path, node)
+    }
+    path.fillType =
+      if (node.fillType.equals("evenOdd", ignoreCase = true)) Path.FillType.EVEN_ODD else Path.FillType.WINDING
+    paint.colorFilter = filter
+    if (alphaOf(node.fillColor) != 0) {
+      paint.style = Paint.Style.FILL
+      paint.color = node.fillColor
+      paint.alpha = (alphaOf(node.fillColor) * node.fillAlpha * alphaValue / 255f).toInt().coerceIn(0, 255)
+      canvas.drawPath(path, paint)
+    }
+    if (node.strokeWidth > 0f && alphaOf(node.strokeColor) != 0) {
+      paint.style = Paint.Style.STROKE
+      paint.color = node.strokeColor
+      paint.alpha = (alphaOf(node.strokeColor) * node.strokeAlpha * alphaValue / 255f).toInt().coerceIn(0, 255)
+      paint.strokeWidth = node.strokeWidth
+      paint.strokeMiter = node.strokeMiterLimit
+      paint.strokeCap =
+        when (node.strokeLineCap) {
+          "round" -> Paint.Cap.ROUND
+          "square" -> Paint.Cap.SQUARE
+          else -> Paint.Cap.BUTT
+        }
+      paint.strokeJoin =
+        when (node.strokeLineJoin) {
+          "round" -> Paint.Join.ROUND
+          "bevel" -> Paint.Join.BEVEL
+          else -> Paint.Join.MITER
+        }
+      canvas.drawPath(path, paint)
+    }
+  }
 
-  private fun NitroUiVectorPath.strokeBrush(): Brush? =
-    if (strokeWidth <= 0f) null else solid(strokeColor, strokeColor)
+  /** The part of [path] between the trim fractions, shifted by the offset, as the platform trims. */
+  private fun trim(path: Path, node: NitroUiVectorPath): Path {
+    trimmed.reset()
+    val measure = PathMeasure(path, false)
+    val length = measure.length
+    if (length <= 0f) return trimmed
+    var start = ((node.trimPathStart + node.trimPathOffset) % 1f) * length
+    var end = ((node.trimPathEnd + node.trimPathOffset) % 1f) * length
+    if (node.trimPathEnd + node.trimPathOffset == 1f) end = length
+    if (start < 0f) start += length
+    if (end < 0f) end += length
+    if (start > end) {
+      measure.getSegment(start, length, trimmed, true)
+      measure.getSegment(0f, end, trimmed, true)
+    } else {
+      measure.getSegment(start, end, trimmed, true)
+    }
+    return trimmed
+  }
 
-  private fun solid(
-    argb: Int,
-    unused: Int,
-  ): Brush? = if (alphaOf(argb) == 0) null else SolidColor(Color(argb))
+  override fun setAlpha(alpha: Int) {
+    alphaValue = alpha
+    invalidateSelf()
+  }
+
+  override fun getAlpha(): Int = alphaValue
+
+  override fun setColorFilter(colorFilter: ColorFilter?) {
+    filter = colorFilter
+    invalidateSelf()
+  }
+
+  override fun getColorFilter(): ColorFilter? = filter
+
+  @Deprecated("Deprecated in Java")
+  override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
 /** Opaque black — the fill `aapt` gives a path whose colour it cannot read. */

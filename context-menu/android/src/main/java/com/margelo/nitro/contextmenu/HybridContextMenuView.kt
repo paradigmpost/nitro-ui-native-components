@@ -5,9 +5,6 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.widget.FrameLayout
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.NativeView
@@ -18,15 +15,14 @@ import kotlin.math.hypot
 
 /**
  * The container: a [NitroViewGroup], so NitroUI lays the children out in it as usual, that opens
- * the menu on a long press at the finger. The menu's compose host is an extra child at 0,0 with no
- * size: the popup anchors to the press point inside it and draws in a window of its own.
+ * the menu on a long press at the finger. The popup anchors to [anchor], an extra child with no
+ * size that [ContextMenuPopup] moves to the press point; the menu draws in a window of its own.
  */
 internal class NitroContextMenuViewGroup(
   context: Context,
   private val model: ContextMenuModel,
 ) : NitroViewGroup(context) {
-  private val composeView = ComposeView(context)
-  private val composeHolder = WindowGuardLayout(context, composeView)
+  private val anchor = View(context)
   private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
   private var pending = false
@@ -37,14 +33,13 @@ internal class NitroContextMenuViewGroup(
   private val fire = Runnable { onLongPressTimeout() }
 
   init {
-    composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    composeView.setContent { NitroUiTheme { ContextMenuContent(model) } }
-    // The rows are in the popup's own window; the host adds no node of its own.
-    composeView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    // The rows are in the popup's own window; the anchor adds no node of its own.
+    anchor.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     // NitroViewGroup measures and places each child from the ViewState in its tag. This one is
     // not in NitroUI's tree: its state is never bound and keeps a 0 x 0 frame at the origin.
-    composeHolder.tag = ViewState(composeHolder)
-    addView(composeHolder)
+    anchor.tag = ViewState(anchor)
+    addView(anchor)
+    model.presenter = ContextMenuPopup(anchor, model)
     // Reached through accessibility only: the touch path below opens the menu itself.
     setOnLongClickListener {
       if (!model.canOpen) return@setOnLongClickListener false
@@ -114,31 +109,7 @@ internal class NitroContextMenuViewGroup(
   }
 }
 
-/**
- * Holds a `ComposeView` and skips measuring and laying it out until it has a window: a
- * `ComposeView` measured before then throws ("Cannot locate windowRecomposer"), and Android's
- * measure pass reaches it before NitroUI attaches the tree.
- */
-internal class WindowGuardLayout(context: Context, private val content: View) : FrameLayout(context) {
-  init {
-    addView(content, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-  }
-
-  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    if (!content.isAttachedToWindow) {
-      setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
-      return
-    }
-    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-  }
-
-  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-    if (!content.isAttachedToWindow) return
-    super.onLayout(changed, left, top, right, bottom)
-  }
-}
-
-/** The ContextMenu in NitroUI: react-native-nitro-ui's Material 3 context menu around NitroUI children. */
+/** The ContextMenu in NitroUI: a Material 3 popup menu around NitroUI children. */
 class HybridContextMenuView private constructor(
   private val model: ContextMenuModel,
   private val group: NitroContextMenuViewGroup,
@@ -149,6 +120,9 @@ class HybridContextMenuView private constructor(
   }
 
   private val iconArtwork = NitroUiAppIconArtwork(AndroidHost.context)
+
+  /** Set when what the open menu shows changed; `afterUpdate()` redraws it once. */
+  private var menuDirty = false
 
   private var rawRows: Array<NativeMenuRow> = emptyArray()
   override var rows: Array<NativeMenuRow>
@@ -172,18 +146,23 @@ class HybridContextMenuView private constructor(
           )
         }
       model.entries = parseMenuRows(model.rows)
+      menuDirty = true
     }
 
   override var title: String?
     get() = model.title
     set(next) {
+      if (next == model.title) return
       model.title = next
+      menuDirty = true
     }
 
   override var disabled: Boolean
     get() = !model.enabled
     set(next) {
+      if (next == !model.enabled) return
       model.enabled = !next
+      menuDirty = true
     }
 
   /** iOS only; stored for the getter. */
@@ -210,8 +189,15 @@ class HybridContextMenuView private constructor(
   override fun afterUpdate() {
     nativeState.afterUpdate()
     model.resolveRowIcons(iconArtwork)
-    // A disabled or empty menu keeps nothing open.
-    if (model.expanded && !model.canOpen) model.setOpen(false)
+    if (model.expanded) {
+      // A disabled or empty menu keeps nothing open.
+      if (!model.canOpen) {
+        model.setOpen(false)
+      } else if (menuDirty) {
+        model.presenter?.refresh()
+      }
+    }
+    menuDirty = false
   }
 
   companion object : HybridContextMenuViewSpec.Companion {

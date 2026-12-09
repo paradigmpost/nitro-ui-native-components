@@ -45,7 +45,7 @@ const group: MenuGroup = {
 
 A row (`MenuAction`) has an `id` and a `title`, and may be `destructive`, `disabled`, `checked` (`true` or `false` draws a check column; leave it out for a plain row) or have a `subtitle`. Its icon is `systemImage` (an SF Symbol) on iOS and `androidIcon` (a drawable name, or an image URL) on Android. A pick never toggles a row: the app sends the next `checked`.
 
-A submenu (`MenuSubmenu`) nests on iOS. A section (`MenuSection`) is an inline group with an optional title.
+A submenu (`MenuSubmenu`) nests on iOS; on Android it is an inline group titled with its own title. A section (`MenuSection`) is an inline group with an optional title. On Android the menu is AppCompat's `ListPopupWindow` under a Material 3 theme (dynamic colour on Android 12+), with the groups divided.
 
 ## Origin
 

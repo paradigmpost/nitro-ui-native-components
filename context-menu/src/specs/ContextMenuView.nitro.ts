@@ -23,7 +23,7 @@ export interface NativeMenuRow {
 
 /**
  * A view whose children open a menu on a long press: UIKit's context menu interaction on iOS, a
- * Material 3 `DropdownMenu` at the finger on Android. The `ContextMenu` component is the API; this
+ * Material 3 `ListPopupWindow` at the finger on Android. The `ContextMenu` component is the API; this
  * is its native view, and it lays its children out as any NitroUI view does.
  */
 @iOS({ language: 'swift', implementation: { className: 'HybridContextMenuView' } })
