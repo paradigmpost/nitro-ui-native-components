@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["nitroswitch"],
+  "apple": {
+    "moduleName": "NitroSwitch"
+  },
+  "android": {
+    "namespace": ["nitroswitch"],
+    "cxxLibName": "NitroSwitch"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
