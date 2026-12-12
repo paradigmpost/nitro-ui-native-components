@@ -2,7 +2,10 @@
   "name": "@nitro-ui-native-components/pressable",
   "version": "0.2.0",
   "description": "React Native's Pressable on NitroUI, with press handling, refs, onLayout, hitSlop",
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public",
+    "prepublishOnly": "tsc -p . && npm test"
+  },
   "keywords": [
     "nitro-ui",
     "pressable",
